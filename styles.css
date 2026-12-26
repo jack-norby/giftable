@@ -427,17 +427,6 @@ body {
 .top-picks h2 { color: var(--gold); }
 .top-picks .item { border-left-color: var(--gold-bright); box-shadow: 0 0 0 1px rgba(242, 207, 99, .5), var(--shadow); }
 
-/* Shopper code -------------------------------------------------------------------- */
-.code-card {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-  background: var(--surface); border: 1px dashed var(--berry); border-radius: var(--radius);
-  padding: 14px 16px; margin-bottom: 12px;
-}
-.code-card .label, .panel h3 + .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
-.code-card .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
-.code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 24px; font-weight: 700; letter-spacing: .06em; color: var(--berry); }
-.code.big { font-size: 34px; text-align: center; padding: 14px; margin: 6px 0 12px; background: var(--berry-soft); border-radius: 14px; }
-.code-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .linklike { background: none; border: none; padding: 0; color: var(--pine); font-weight: 600; text-decoration: underline; cursor: pointer; font-size: inherit; }
 .hint-line { color: var(--muted); font-size: 14px; margin: 10px 0; }
 
@@ -605,3 +594,10 @@ html[data-theme="fathers"] .person::before {
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] .lights i { animation: none; }
 }
+
+/* Login --------------------------------------------------------------------------- */
+.login-panel { max-width: 440px; margin: 0 auto 12px; padding: 20px; }
+.login-panel .hint-line { margin: 14px 0 0; text-align: center; }
+.whoami { text-align: center; color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+.whoami strong { color: var(--text); }
+.whoami .linklike { padding: 8px 2px; }

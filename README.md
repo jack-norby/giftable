@@ -2,9 +2,9 @@
 
 Our family's wish lists, for birthdays and holidays all year.
 
-- Each kid logs in with their name and a password to fill in their own list.
-- Parents, grandparents and anyone else open the **family link**, pick a person,
-  and tap **I'll get this** so nobody buys the same gift twice.
+- Everyone logs in with their name and a password before they can see any list.
+- Fill in your own list, or pick a person and tap **I'll get this** so nobody buys
+  the same gift twice. People who only shop, like grandparents, get a login too.
 - Nobody sees what's been claimed on their own list, before or after the big day.
   That includes the parent dashboard and its spreadsheet.
 - Works on any phone or computer, and can be added to the home screen like an app.
@@ -48,14 +48,16 @@ database so everyone sees the same lists.
 
 ### 3. Passwords and sharing
 
-Each kid logs in with their **name and password**. There are no private links.
+Everyone logs in with their **name and password**. The database refuses to send any
+list without a valid login.
 
 - Send **everyone** the family link: `https://jack-norby.github.io/giftable/`
-- Each kid taps **Log in to edit your list**, picks their name, and types their password.
+- They pick their name and type their password. The device stays logged in.
 - Capital letters don't matter. 5 wrong tries locks that name for 15 minutes.
 - After logging in they can tap **Change password**, and **Log out** on a shared computer.
+- Parents reset passwords and add people from the **parent dashboard**.
 
-To reset a forgotten password, run this in the Supabase SQL Editor
+If the dashboard isn't an option, reset a password by running this in the Supabase SQL Editor
 (change the name and type the new password in lowercase):
 
 ```sql
@@ -69,14 +71,13 @@ update giftable_secrets
 - **iPhone:** open the link in Safari → Share → **Add to Home Screen**.
 - **Android:** open the link in Chrome → ⋮ menu → **Add to Home screen**.
 
-On iPhone the home-screen app keeps its own login, so kids log in once more
+On iPhone the home-screen app keeps its own login, so log in once more
 after adding it.
 
 ## Features
 
-- **Shopper codes.** A shopper's first claim gives them a code like `SUE-7K4PX`.
-  Entering it on **My shopping list** on another device brings their claims there.
-- **My shopping list** with *Mark as bought* and a running total.
+- **My shopping list** with *Mark as bought* and a running total, on any device
+  you log in to.
 - **Protected claims.** If a kid deletes or edits a gift someone claimed, the
   claimer is warned instead of the gift silently vanishing.
 - **✨ New badges** for gifts added or put on sale since your last visit.
@@ -100,10 +101,9 @@ Deploy `supabase/functions/giftable-preview/index.ts` as an Edge Function named
 
 ## Good to know
 
-- Claims are hidden from a kid on any device where they're logged in. If a kid
-  browses the family link on a device where they're *not* logged in, they could
-  see claims, so it's a surprise-keeper, not a vault.
-- A giver can undo a claim from the same phone or browser they claimed it on.
+- Claims on your own list are never sent to you, on any device, because the
+  database leaves them out for whoever is logged in.
+- Only the person who claimed a gift can undo the claim.
 - To add another person (a spouse, a new grandkid), run in the SQL Editor:
 
   ```sql

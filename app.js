@@ -216,10 +216,29 @@
       }
     },
   };
-  const tokens = () => store.get("giftable.tokens", {});
+  // One person is logged in at a time on a device: { slug, token }.
+  // Kept in memory too, so private windows without storage still work.
+  let me = store.get("giftable.me", null);
+  const session = () => (me && me.token ? me : null);
+  const setSession = (s) => {
+    me = s;
+    store.set("giftable.me", s);
+  };
+  (() => {
+    // Carry over a login from before everyone had to log in. If several people
+    // were logged in here, ask who it is instead of guessing.
+    const old = Object.entries(store.get("giftable.tokens", {}));
+    if (!session() && old.length === 1) setSession({ slug: old[0][0], token: old[0][1] });
+    for (const k of ["tokens", "shopper", "giver", "claims"]) {
+      try {
+        localStorage.removeItem(`giftable.${k}`);
+      } catch {
+        /* storage unavailable: fine */
+      }
+    }
+  })();
   // Passwords ignore capital letters and extra spaces (phones love to capitalize).
   const normPassword = (s) => String(s || "").trim().toLowerCase();
-  const claimKeys = () => store.get("giftable.claims", {});
 
   function uid() {
     if (window.crypto?.randomUUID) return crypto.randomUUID();
@@ -288,7 +307,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Data: Supabase, or demo mode saved in this browser
+  // Data: Supabase. Lists only come back for someone who is logged in.
   // ---------------------------------------------------------------------------
   const cfg = window.GIFTABLE_CONFIG || {};
   const DEMO = !cfg.supabaseUrl || !cfg.supabaseKey;
@@ -318,26 +337,21 @@
   }
 
   const remote = {
-    getAll: () => rpc("giftable_get_all"),
-    checkToken: (slug, token) => rpc("giftable_check_token", { p_slug: slug, p_token: token }),
+    names: () => rpc("giftable_names"),
+    lists: (token) => rpc("giftable_lists", { p_token: token }),
     saveItem: (token, item) => rpc("giftable_save_item", { p_token: token, p_item: item }),
     deleteItem: (token, id) => rpc("giftable_delete_item", { p_token: token, p_id: id }),
     saveProfile: (token, colors, sizes) => rpc("giftable_save_profile", { p_token: token, p_colors: colors, p_sizes: sizes }),
-    claim: (itemId, name) => rpc("giftable_claim", { p_item_id: itemId, p_name: name }),
-    unclaim: (itemId, key) => rpc("giftable_unclaim", { p_item_id: itemId, p_key: key }),
+    claim: (token, itemId) => rpc("giftable_claim_by", { p_token: token, p_item_id: itemId }),
+    unclaim: (token, itemId) => rpc("giftable_unclaim_by", { p_token: token, p_item_id: itemId }),
+    markBought: (token, itemId, bought) => rpc("giftable_bought_by", { p_token: token, p_item_id: itemId, p_bought: bought }),
     login: (slug, pin) => rpc("giftable_login", { p_slug: slug, p_pin: normPassword(pin) }),
     setPin: (token, pin) => rpc("giftable_set_pin", { p_token: token, p_pin: normPassword(pin) }),
-    markBought: (itemId, key, bought) => rpc("giftable_mark_bought", { p_item_id: itemId, p_key: key, p_bought: bought }),
     setTopPick: (token, id, on) => rpc("giftable_set_top_pick", { p_token: token, p_id: id, p_on: on }),
-    shopperStart: (name) => rpc("giftable_shopper_start", { p_name: name }),
-    shopperGet: (code) => rpc("giftable_shopper_get", { p_code: code }),
-    claimAs: (itemId, code) => rpc("giftable_claim_as", { p_item_id: itemId, p_code: code }),
-    unclaimAs: (itemId, code) => rpc("giftable_unclaim_as", { p_item_id: itemId, p_code: code }),
-    markBoughtAs: (itemId, code, bought) => rpc("giftable_mark_bought_as", { p_item_id: itemId, p_code: code, p_bought: bought }),
     adminLogin: (pw) => rpc("giftable_admin_login", { p_pw: normPassword(pw) }),
     adminOk: (token) => rpc("giftable_admin_ok", { p_token: token }),
     adminSetPassword: (token, slug, pw) => rpc("giftable_admin_set_password", { p_token: token, p_slug: slug, p_pw: normPassword(pw) }),
-    adminAddPerson: (token, name, pw) => rpc("giftable_admin_add_person", { p_token: token, p_name: name, p_pw: normPassword(pw) }),
+    adminAddPerson: (token, name, pw, hasList) => rpc("giftable_admin_add_member", { p_token: token, p_name: name, p_pw: normPassword(pw), p_has_list: hasList }),
     adminChangePassword: (token, pw) => rpc("giftable_admin_change_password", { p_token: token, p_new: normPassword(pw) }),
     async preview(url) {
       const res = await fetch(`${cfg.supabaseUrl.replace(/\/+$/, "")}/functions/v1/giftable-preview?url=${encodeURIComponent(url)}`);
@@ -350,19 +364,42 @@
   // ---------------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------------
-  const state = { people: [], items: [], claims: {}, claimInfo: {}, loaded: false, error: null };
+  const EMPTY = { me: null, people: [], items: [], claims: {}, claimInfo: {}, loaded: false };
+  const state = { ...EMPTY, names: null, error: null };
 
-  async function load() {
+  // Everyone's name, for the login screen.
+  async function loadNames() {
     try {
-      const data = await api.getAll();
-      state.people = data.people || [];
-      state.items = data.items || [];
-      state.claims = Object.fromEntries((data.claims || []).map((c) => [c.item_id, c.claimed_by]));
-      state.claimInfo = Object.fromEntries((data.claims || []).map((c) => [c.item_id, { by: c.claimed_by, at: c.claimed_at, bought: !!c.bought, shopperId: c.shopper_id }]));
-      state.loaded = true;
+      state.names = await api.names();
       state.error = null;
     } catch (e) {
       state.error = e.message;
+    }
+  }
+
+  function logOut() {
+    setSession(null);
+    store.set("giftable.admin", "");
+    adminVerified = "";
+    Object.assign(state, EMPTY);
+  }
+
+  async function load() {
+    const s = session();
+    if (!s) return;
+    try {
+      const data = await api.lists(s.token);
+      if (session()?.token !== s.token) return; // logged out or switched meanwhile
+      state.me = data.me;
+      state.people = data.people || [];
+      state.items = data.items || [];
+      state.claims = Object.fromEntries((data.claims || []).map((c) => [c.item_id, c.claimed_by]));
+      state.claimInfo = Object.fromEntries((data.claims || []).map((c) => [c.item_id, { by: c.claimed_by, at: c.claimed_at, bought: !!c.bought, mine: !!c.mine }]));
+      state.loaded = true;
+      state.error = null;
+    } catch (e) {
+      if (/LOGIN_REQUIRED/.test(e.message)) logOut();
+      else state.error = e.message;
     }
   }
 
@@ -371,7 +408,7 @@
     state.items
       .filter((i) => i.person_id === p.id && !i.removed_at)
       .sort((a, b) => (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1) || String(a.created_at).localeCompare(String(b.created_at)));
-  const isMine = (p) => Boolean(tokens()[p.slug]);
+  const isMine = (p) => state.me?.slug === p.slug;
   const personById = (id) => state.people.find((p) => p.id === id);
 
   // First number in a price like "$20–40" or "about $35".
@@ -388,28 +425,8 @@
   const saleTag = (i) => (i.sale_price ? `<span class="tag on-sale">🏷️ On sale</span>` : "");
   const money = (n) => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-  // The shopper using this device: { code, id, name }. Their code brings the
-  // same shopping list to any phone or computer.
-  const shopper = () => store.get("giftable.shopper", null);
-  const isMyClaim = (itemId) => {
-    const info = state.claimInfo[itemId];
-    if (!info) return false;
-    const sh = shopper();
-    return Boolean((sh && info.shopperId && info.shopperId === sh.id) || claimKeys()[itemId]);
-  };
-  function myClaims() {
-    // Forget old per-device claim keys for gifts that are gone.
-    const keys = claimKeys();
-    let stale = false;
-    for (const id of Object.keys(keys)) {
-      if (!state.claimInfo[id]) {
-        delete keys[id];
-        stale = true;
-      }
-    }
-    if (stale && state.loaded) store.set("giftable.claims", keys);
-    return state.items.filter((i) => isMyClaim(i.id) && !isWrappedUp(i));
-  }
+  const isMyClaim = (itemId) => Boolean(state.claimInfo[itemId]?.mine);
+  const myClaims = () => state.items.filter((i) => isMyClaim(i.id) && !isWrappedUp(i));
   // Removed once the Christmas it was claimed for had arrived: the gift was given,
   // so it leaves the shopping list instead of warning the shopper.
   function isWrappedUp(item) {
@@ -442,23 +459,20 @@
     if (Date.parse(item.updated_at) <= Date.parse(info.at)) return false;
     return store.get("giftable.acks", {})[item.id] !== item.updated_at;
   };
-  const listNames = () => {
-    const n = state.people.map((p) => p.name);
-    return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join("");
-  };
   const avatarColor = (p) => AVATAR_COLORS[(state.people.indexOf(p) + AVATAR_COLORS.length) % AVATAR_COLORS.length];
 
   // ---------------------------------------------------------------------------
   // Routing:  #/            family page
   //           #/jack        Jack's list (for gift givers)
-  //           #/jack/edit/TOKEN   Jack's private edit page
+  //           #/jack/edit   Jack's edit page
+  // Everything except the parent login needs someone to be logged in.
   // ---------------------------------------------------------------------------
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
     if (!parts.length) return { view: "home" };
     if (parts[0] === "mine") return { view: "mine" };
     if (parts[0] === "parent") return { view: "parent" };
-    if (parts[1] === "edit") return { view: "edit", slug: parts[0], token: parts[2] || tokens()[parts[0]] || "" };
+    if (parts[1] === "edit") return { view: "edit", slug: parts[0], token: session()?.slug === parts[0] ? session().token : "" };
     return { view: "list", slug: parts[0] };
   }
 
@@ -471,11 +485,13 @@
   }
   async function renderPage() {
     const my = ++rendering;
+    if (!session()) return renderLoggedOut(my);
     if (!state.loaded && !state.error) {
       app.innerHTML = `<div class="wrap"><div class="loading">Loading lists…</div></div>`;
       await load();
     }
     if (my !== rendering) return;
+    if (!session()) return renderLoggedOut(my); // the login is no longer valid
     if (state.error && !state.loaded) {
       app.innerHTML = `<div class="wrap">${topbar()}<div class="empty"><p>${esc(state.error)}</p>
         <button class="btn primary" data-action="retry">Try again</button></div></div>`;
@@ -490,9 +506,50 @@
       app.innerHTML = `<div class="wrap">${topbar(true)}<div class="empty">We couldn't find that list.</div></div>`;
       return;
     }
-    if (r.view === "edit") return renderEdit(p, r.token, my);
+    if (r.view === "edit") return renderEdit(p);
     return renderList(p);
   }
+
+  async function renderLoggedOut(my) {
+    if (!state.names) {
+      state.error = null;
+      app.innerHTML = `<div class="wrap"><div class="loading">One moment…</div></div>`;
+      await loadNames();
+      if (my !== rendering) return;
+    }
+    if (!state.names) {
+      app.innerHTML = `<div class="wrap">${topbar()}<div class="empty"><p>${esc(state.error)}</p>
+        <button class="btn primary" data-action="retry">Try again</button></div></div>`;
+      return;
+    }
+    const r = route();
+    if (r.view === "parent") return renderParent(my);
+    const wanted = state.names.find((n) => n.slug === r.slug);
+    app.innerHTML = `<div class="wrap">
+      ${demoBanner()}
+      ${hero(wanted ? `Log in to see ${esc(wanted.name)}'s list.` : "Log in to see everyone's lists and shop for them.")}
+      <form class="panel login-panel" data-form="login">
+        <div class="field"><label for="l-who">Who are you?</label>
+          <select id="l-who" name="who" required><option value="">Choose your name</option>
+          ${state.names.map((n) => `<option value="${esc(n.slug)}">${esc(n.name)}</option>`).join("")}</select></div>
+        <div class="field"><label for="l-pw">Password</label>
+          <input id="l-pw" name="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" required></div>
+        <button class="btn primary wide" type="submit">🔑 Log in</button>
+        <p class="hint-line">Don't see your name, or forgot your password? Ask a parent to help from the parent dashboard.</p>
+      </form>
+      <footer class="foot">${esc(theme().signoff)}<br><a class="parent-link" href="#/parent">Parent dashboard</a></footer>
+    </div>`;
+  }
+
+  // The big festive banner on the family page and login screen.
+  const hero = (text) => `<section class="hero festive">${lights(18)}<div class="snowfall" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="emblem" aria-hidden="true">${theme().emblem}</div>
+          <h1>Giftable</h1>
+          <p>Our family's ${theme().wish} wish lists. ${text}</p>
+          <div class="countdown">${countdownText()}</div>
+        </div>
+      </section>`;
 
   function topbar(showBack) {
     return `<header class="topbar">
@@ -510,7 +567,6 @@
   // Family page
   // ---------------------------------------------------------------------------
   function renderHome() {
-    const mine = state.people.filter(isMine);
     const cards = state.people
       .map((p) => {
         const items = itemsFor(p);
@@ -530,18 +586,13 @@
 
     app.innerHTML = `<div class="wrap">
       ${demoBanner()}
-      <section class="hero festive">${lights(18)}<div class="snowfall" aria-hidden="true"></div>
-        <div class="hero-inner">
-          <div class="emblem" aria-hidden="true">${theme().emblem}</div>
-          <h1>Giftable</h1>
-          <p>Our family's ${theme().wish} wish lists. Pick a person to see what they'd love, and claim a gift so nobody doubles up.</p>
-          <div class="countdown">${countdownText()}</div>
-        </div>
-      </section>
-      <div class="share-row" style="margin:0 0 20px">${mine.length
-        ? mine.map((p) => `<a class="btn primary" href="#/${esc(p.slug)}/edit">✏️ Edit my list${mine.length > 1 ? ` (${esc(p.name)})` : ""}</a>`).join("")
-        : `<button class="btn primary" data-action="login">🔑 Log in to edit your list</button>`}
-        ${myClaims().length || shopper() ? `<a class="btn berry" href="#/mine">🛍️ My shopping list (${myClaims().length})</a>` : ""}</div>
+      ${hero("Pick a person to see what they'd love, and claim a gift so nobody doubles up.")}
+      <div class="share-row" style="margin:0 0 10px">
+        ${state.me.has_list ? `<a class="btn primary" href="#/${esc(state.me.slug)}/edit">✏️ Edit my list</a>` : ""}
+        <a class="btn berry" href="#/mine">🛍️ My shopping list (${myClaims().length})</a></div>
+      <p class="whoami">Logged in as <strong>${esc(state.me.name)}</strong> ·
+        <button class="linklike" data-action="change-pin">Change password</button> ·
+        <button class="linklike" data-action="logout">Log out</button></p>
       <div class="people">${cards}</div>
       <div class="share-row">
         <button class="btn" data-action="share-family">Share Giftable with family</button>
@@ -549,10 +600,10 @@
       <section class="howto">
         <h3>How it works</h3>
         <ol>
-          <li>${esc(listNames())} each tap <strong>Log in</strong> with their name and password to fill in their own list.</li>
-          <li>Everyone else opens this page, picks a person, and taps <strong>I'll get this</strong> on a gift.</li>
-          <li>Other givers see it's taken. The person whose list it is never sees what's been claimed.</li>
-          <li>Shopping on a different phone or computer? Open <a href="#/mine">My shopping list</a> and enter your <strong>shopper code</strong>.</li>
+          <li>Log in with your name and password. You stay logged in on this device.</li>
+          <li>Tap <strong>Edit my list</strong> to add what you'd love.</li>
+          <li>To shop, pick a person and tap <strong>I'll get this</strong>. Others see it's taken, but the person never does.</li>
+          <li><strong>My shopping list</strong> keeps every gift you've claimed, on any device you log in to.</li>
           <li>Tip: use your browser's <strong>Share → Add to Home Screen</strong> to keep Giftable like an app.</li>
         </ol>
       </section>
@@ -703,7 +754,6 @@
   // ---------------------------------------------------------------------------
   function renderMine() {
     const mine = myClaims();
-    const sh = shopper();
     const active = mine.filter((i) => !i.removed_at);
     const boughtCount = active.filter((i) => state.claimInfo[i.id]?.bought).length;
     const priced = active.map((i) => priceValue(currentPrice(i))).filter((v) => v != null);
@@ -753,15 +803,6 @@
         <div><h1>My shopping list</h1>
         <div class="sub">${mine.length ? `${boughtCount} of ${active.length} bought · ${countdownText()}` : countdownText()}</div></div>
       </div>
-      ${sh ? `<div class="code-card">
-          <div><div class="label">Your shopper code</div><div class="code">${esc(sh.code)}</div>
-          <div class="sub">Shopping as <strong>${esc(sh.name)}</strong>. Enter this code on another phone or computer to see this list there.</div></div>
-          <div class="code-actions"><button class="btn small" data-action="copy-code">Copy code</button>
-          <button class="btn small ghost" data-action="switch-shopper">Not ${esc(sh.name)}?</button></div>
-        </div>`
-        : `<div class="code-card"><div><div class="label">Shopping on another device too?</div>
-          <div class="sub">If you claimed gifts somewhere else, enter the shopper code you got there.</div></div>
-          <div class="code-actions"><button class="btn small primary" data-action="enter-code">Use my shopper code</button></div></div>`}
       ${mine.length ? `<div class="total-row">
           <div><div class="label">Total so far</div><div class="total">${money(total)}</div></div>
           <div class="sub">${unpriced ? `+ ${unpriced} gift${unpriced === 1 ? "" : "s"} without a price` : "All gifts have a price"}</div>
@@ -769,7 +810,7 @@
         ${groups.map((g) => `<section class="category"><h2>For ${esc(g.p.name)} <span class="count">${g.items.length}</span></h2>
           ${g.items.map((i) => card(i, g.p)).join("")}</section>`).join("")}`
         : `<div class="empty">You haven't claimed any gifts yet.<br>Pick a person on the <a href="#/">family page</a> and tap <strong>I'll get this</strong>.</div>`}
-      <p class="foot">${sh ? "Keep your shopper code somewhere safe, like a note on your phone." : "Your first claim gives you a shopper code to use on other devices."}</p>
+      <p class="foot">You'll see this list on any device where you log in as ${esc(state.me.name)}.</p>
     </div>`;
   }
 
@@ -804,6 +845,8 @@
       return;
     }
 
+    if (!state.names) await loadNames(); // includes people without a list
+    if (my !== rendering) return;
     const rows = state.people.map((p) => {
       const items = itemsFor(p);
       if (isMine(p)) return { p, items, hidden: true, claimed: [], bought: [], spent: 0 };
@@ -828,14 +871,14 @@
       if (kid) s.kids.add(kid.name);
     }
     const shopperRows = Object.values(shoppers).sort((a, b) => b.spent - a.spent);
-    const opts = state.people.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join("");
+    const opts = (state.names || []).map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join("");
 
     app.innerHTML = `<div class="wrap">${topbar(true)}
       <div class="list-head festive">${lights(14)}<div class="snowfall" aria-hidden="true"></div>
         <div class="avatar" style="--c:#a8841a">📊</div>
         <div><h1>Parent dashboard</h1><div class="sub">${countdownText()}</div></div>
       </div>
-      <div class="stat-row">
+      ${!session() ? `<div class="banner">Log in as yourself on the <a href="#/">login page</a> to see how shopping is going. You can still manage passwords and people here.</div>` : `<div class="stat-row">
         <div class="stat"><div class="num">${totals.items}</div><div class="label">Gift ideas</div></div>
         <div class="stat"><div class="num">${totals.claimed}</div><div class="label">Claimed</div></div>
         <div class="stat"><div class="num">${totals.bought}</div><div class="label">Bought</div></div>
@@ -861,7 +904,7 @@
           <div class="kid-name"><strong>${esc(x.name)}</strong><span class="sub">${x.count} gift${x.count === 1 ? "" : "s"} for ${esc([...x.kids].join(", "))}</span></div>
           <div class="kid-money"><strong>${money(x.spent)}</strong></div></div>`).join("")
           : `<div class="empty">Nobody has claimed a gift yet.</div>`}
-      </section>
+      </section>`}
 
       <section class="category"><h2>Manage</h2>
         <form class="panel" data-form="reset-pw">
@@ -874,18 +917,19 @@
         </form>
         <form class="panel" data-form="add-person">
           <h3>Add a person</h3>
-          <p class="hint-line">A spouse, partner or grandkid. They log in with their name and this password.</p>
+          <p class="hint-line">Everyone needs a login to see the lists, including grandparents who only shop.</p>
           <div class="row">
             <div class="field"><label for="a-name">Name</label><input id="a-name" name="name" maxlength="40" required></div>
             <div class="field"><label for="a-pw">Starting password</label><input id="a-pw" name="pw" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" required></div>
           </div>
+          <label class="toggle" style="margin-bottom:14px"><input type="checkbox" name="has_list" checked> They have their own wish list</label>
           <button class="btn primary" type="submit">Add person</button>
         </form>
-        <div class="panel">
+        ${session() ? `<div class="panel">
           <h3>Backup</h3>
           <p class="hint-line">Download every list (with who's buying what) as a spreadsheet.</p>
           <button class="btn" data-action="backup">⬇️ Download spreadsheet</button>
-        </div>
+        </div>` : ""}
         <form class="panel" data-form="parent-pw">
           <h3>Change the parent password</h3>
           <div class="field"><label for="c-pw">New parent password</label><input id="c-pw" name="pw" type="password" autocomplete="new-password" maxlength="60" required></div>
@@ -928,38 +972,12 @@
   // ---------------------------------------------------------------------------
   // A person's private edit page
   // ---------------------------------------------------------------------------
-  const verified = {};
-  async function renderEdit(p, token, my) {
-    const needLogin = (msg) => {
-      app.innerHTML = `<div class="wrap">${topbar(true)}<div class="empty"><p>${msg}</p>
-        <button class="btn primary" data-action="login" data-slug="${esc(p.slug)}">🔑 Log in as ${esc(p.name)}</button>
-        <p style="margin-top:14px"><a href="#/${esc(p.slug)}">Or view ${esc(p.name)}'s list</a></p></div></div>`;
-    };
-    if (!token) return needLogin(`Log in to edit ${esc(p.name)}'s list.`);
-    if (!verified[p.slug + token]) {
-      let ok = false;
-      try {
-        ok = await api.checkToken(p.slug, token);
-      } catch (e) {
-        if (my !== rendering) return;
-        app.innerHTML = `<div class="wrap">${topbar(true)}<div class="empty"><p>${esc(e.message)}</p><button class="btn primary" data-action="retry">Try again</button></div></div>`;
-        return;
-      }
-      if (my !== rendering) return;
-      if (!ok) {
-        const t = tokens();
-        if (t[p.slug] === token) {
-          delete t[p.slug];
-          store.set("giftable.tokens", t);
-        }
-        return needLogin("You've been logged out. Please log in again.");
-      }
-      verified[p.slug + token] = true;
-      const t = tokens();
-      t[p.slug] = token;
-      store.set("giftable.tokens", t);
-      // Keep the secret out of the address bar once it's saved.
-      if (location.hash !== `#/${p.slug}/edit`) history.replaceState(null, "", `#/${p.slug}/edit`);
+  function renderEdit(p) {
+    if (!isMine(p)) {
+      app.innerHTML = `<div class="wrap">${topbar(true)}<div class="empty"><p>Only ${esc(p.name)} can edit this list, and you're logged in as ${esc(state.me.name)}.</p>
+        <a class="btn primary" href="#/${esc(p.slug)}">View ${esc(p.name)}'s list</a>
+        <button class="btn ghost" data-action="logout">Log in as someone else</button></div></div>`;
+      return;
     }
 
     const items = itemsFor(p);
@@ -973,7 +991,7 @@
       <div class="private">🔒 You're logged in as <strong>${esc(p.name)}</strong>. Only you can change your list, and you'll never see who claimed what.
         <div class="share-row" style="justify-content:flex-start;margin-top:10px">
           <button class="btn small" data-action="share-person" data-slug="${esc(p.slug)}">Share my list</button>
-          <a class="btn small ghost" href="#/${esc(p.slug)}">Preview as a giver</a>
+          <a class="btn small ghost" href="#/${esc(p.slug)}">Preview my list</a>
           <button class="btn small ghost" data-action="change-pin">Change password</button>
           <button class="btn small ghost" data-action="logout">Log out</button>
         </div>
@@ -1198,176 +1216,6 @@
     );
   }
 
-  // Ask who's shopping. Resolves to the shopper ({code,id,name,isNew}) or null.
-  function shopperDialog() {
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = (v) => {
-        done = true;
-        resolve(v);
-      };
-      const askForName = () =>
-        openDialog(
-          `<h2>Who's shopping?</h2>
-          <div class="field"><label for="f-giver">Your name</label>
-            <input id="f-giver" name="giver" maxlength="60" placeholder="e.g. Grandma Sue" autocomplete="name" value="${esc(store.get("giftable.giver", ""))}" autofocus>
-            <span class="hint">Other shoppers will see you claimed it, so nobody doubles up. The person whose list it is won't see it.</span></div>
-          <p class="hint-line" style="margin:0 0 14px">Already have a shopper code? <button type="button" class="linklike" data-have-code>Use my code</button></p>
-          <div class="dialog-actions">
-            <button type="button" class="btn ghost" data-close>Cancel</button>
-            <button type="submit" class="btn berry">Continue</button>
-          </div>`,
-          async (f) => {
-            const name = String(new FormData(f).get("giver") || "").trim();
-            if (!name) {
-              toast("Please enter your name");
-              return false;
-            }
-            const sh = await api.shopperStart(name);
-            store.set("giftable.shopper", { code: sh.code, id: sh.id, name: sh.name });
-            store.set("giftable.giver", sh.name);
-            finish({ ...sh, isNew: true });
-          }
-        );
-      askForName();
-      $("[data-have-code]", dialog).addEventListener("click", () => {
-        codeDialog().then((sh) => finish(sh ? { ...sh, isNew: false } : null));
-      });
-      dialog.addEventListener("close", () => setTimeout(() => !done && !dialog.open && finish(null), 0), { once: true });
-    });
-  }
-
-  function codeDialog() {
-    return new Promise((resolve) => {
-      let done = false;
-      openDialog(
-        `<h2>Use your shopper code</h2>
-        <div class="field"><label for="f-code">Shopper code</label>
-          <input id="f-code" name="code" maxlength="20" placeholder="e.g. SUE-7K4PX" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus>
-          <span class="hint">You got this code the first time you claimed a gift. It's also on My shopping list on that device.</span></div>
-        <div class="dialog-actions">
-          <button type="button" class="btn ghost" data-close>Cancel</button>
-          <button type="submit" class="btn primary">Continue</button>
-        </div>`,
-        async (f) => {
-          const code = String(new FormData(f).get("code") || "").trim();
-          if (!code) {
-            toast("Enter your shopper code");
-            return false;
-          }
-          const sh = await api.shopperGet(code);
-          if (!sh) {
-            toast("We couldn't find that code. Check it and try again.");
-            return false;
-          }
-          store.set("giftable.shopper", { code: sh.code, id: sh.id, name: sh.name });
-          store.set("giftable.giver", sh.name);
-          done = true;
-          resolve(sh);
-          toast(`Welcome back, ${sh.name}!`);
-        }
-      );
-      dialog.addEventListener("close", () => !done && resolve(null), { once: true });
-    });
-  }
-
-  function showCodeDialog(sh) {
-    openDialog(
-      `<h2>Your shopper code</h2>
-      <p>Hang on to this code. Enter it on any other phone or computer to see your shopping list there.</p>
-      <div class="code big">${esc(sh.code)}</div>
-      <p class="hint-line">You can always find it again on <strong>My shopping list</strong>.</p>
-      <div class="dialog-actions">
-        <button type="button" class="btn" data-copy-code>Copy code</button>
-        <button type="submit" class="btn primary">Got it</button>
-      </div>`,
-      async () => {}
-    );
-    $("[data-copy-code]", dialog).addEventListener("click", () => copyText(sh.code));
-  }
-
-  async function copyText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("Copied");
-    } catch {
-      window.prompt("Copy this:", text);
-    }
-  }
-
-  function askName() {
-    return new Promise((resolve) => {
-      let answered = false;
-      openDialog(
-        `<h2>Who's giving?</h2>
-        <div class="field"><label for="f-giver">Your name</label>
-          <input id="f-giver" name="giver" maxlength="60" placeholder="e.g. Grandma Sue" autocomplete="name" autofocus>
-          <span class="hint">Other givers will see you claimed it, so nobody doubles up. The person whose list it is won't see it.</span></div>
-        <div class="dialog-actions">
-          <button type="button" class="btn ghost" data-close>Cancel</button>
-          <button type="submit" class="btn berry">Continue</button>
-        </div>`,
-        async (f) => {
-          const name = String(new FormData(f).get("giver") || "").trim();
-          if (!name) {
-            toast("Please enter your name");
-            return false;
-          }
-          store.set("giftable.giver", name);
-          answered = true;
-          resolve(name);
-        }
-      );
-      dialog.addEventListener("close", () => !answered && resolve(null), { once: true });
-    });
-  }
-
-  function loginForm(presetSlug) {
-    const opts = state.people
-      .map((p) => `<option value="${esc(p.slug)}" ${p.slug === presetSlug ? "selected" : ""}>${esc(p.name)}</option>`)
-      .join("");
-    openDialog(
-      `<h2>Log in</h2>
-      <div class="field"><label for="f-who">Who are you?</label>
-        <select id="f-who" name="who" ${presetSlug ? "" : "autofocus"}>${presetSlug ? "" : `<option value="">Choose your name</option>`}${opts}</select></div>
-      <div class="field"><label for="f-pw">Password</label>
-        <input id="f-pw" name="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" ${presetSlug ? "autofocus" : ""}>
-        <span class="hint">Forgot it? Ask a parent to reset it.</span></div>
-      <div class="dialog-actions">
-        <button type="button" class="btn ghost" data-close>Cancel</button>
-        <button type="submit" class="btn primary">Log in</button>
-      </div>`,
-      async (f) => {
-        const fd = new FormData(f);
-        const slug = String(fd.get("who") || "");
-        const pw = String(fd.get("pw") || "");
-        if (!slug) {
-          toast("Choose your name");
-          return false;
-        }
-        if (!pw.trim()) {
-          toast("Enter your password");
-          return false;
-        }
-        const res = await api.login(slug, pw);
-        if (!res || !res.ok) {
-          $("#f-pw", f).value = "";
-          toast((res && res.error) || "Wrong password. Try again.");
-          return false;
-        }
-        const t = tokens();
-        t[slug] = res.token;
-        store.set("giftable.tokens", t);
-        verified[slug + res.token] = true;
-        const target = `#/${slug}/edit`;
-        if (location.hash === target) render();
-        else location.hash = target;
-        const p = personBySlug(slug);
-        toast(`Welcome, ${p ? p.name : ""}!`);
-      }
-    );
-  }
-
   function passwordForm(token) {
     openDialog(
       `<h2>Change your password</h2>
@@ -1427,6 +1275,7 @@
     if (action === "retry") {
       state.error = null;
       state.loaded = false;
+      state.names = null;
       return render();
     }
     if (action === "share-family") return share(familyLink(), "Giftable", `Our family's ${theme().wish} wish lists ${theme().emoji}`);
@@ -1438,14 +1287,13 @@
     if (action === "edit-item" && p && item) return itemForm(p, r.token, item);
     if (action === "delete-item" && p && item) return confirmDelete(item, r.token);
     if (action === "edit-profile" && p) return profileForm(p, r.token);
-    if (action === "login") return loginForm(el.dataset.slug || (p && p.slug) || "");
-    if (action === "change-pin" && p) return passwordForm(r.token);
-    if (action === "logout" && p) {
-      const t = tokens();
-      delete t[p.slug];
-      store.set("giftable.tokens", t);
+    if (action === "change-pin" && session()) return passwordForm(session().token);
+    if (action === "logout") {
+      logOut();
+      toast("Logged out");
+      if (r.view === "home") return render();
       location.hash = "#/";
-      return toast("Logged out");
+      return;
     }
 
     if (action === "price") {
@@ -1469,7 +1317,6 @@
       await load();
       return render();
     }
-    if (action === "copy-code") return copyText(shopper()?.code || "");
     if (action === "backup") return downloadBackup();
     if (action === "parent-logout") {
       store.set("giftable.admin", "");
@@ -1477,25 +1324,11 @@
       toast("Logged out of the parent dashboard");
       return render();
     }
-    if (action === "enter-code") {
-      const sh = await codeDialog();
-      if (sh) render();
-      return;
-    }
-    if (action === "switch-shopper") {
-      store.set("giftable.shopper", null);
-      toast("Switched. Enter your own shopper code or claim a gift to start.");
-      return render();
-    }
     if (action === "toggle-bought" && item) {
-      const key = claimKeys()[item.id];
-      const sh = shopper();
-      if (!key && !sh) return;
       el.disabled = true;
       const nowBought = !state.claimInfo[item.id]?.bought;
       try {
-        if (key) await api.markBought(item.id, key, nowBought);
-        else await api.markBoughtAs(item.id, sh.code, nowBought);
+        await api.markBought(session()?.token, item.id, nowBought);
         toast(nowBought ? "Marked as bought 🎁" : "Marked as not bought yet");
       } catch (err) {
         toast(err.message);
@@ -1505,34 +1338,20 @@
     }
 
     if (action === "claim" && item) {
-      let sh = shopper();
-      if (!sh) {
-        sh = await shopperDialog();
-        if (!sh) return;
-      }
       el.disabled = true;
-      let ok = false;
       try {
-        await api.claimAs(item.id, sh.code);
-        ok = true;
+        await api.claim(session()?.token, item.id);
         toast(`Claimed! You're getting “${item.name}”`);
       } catch (err) {
         toast(err.message);
       }
       await load();
-      await render();
-      if (ok && sh.isNew) showCodeDialog(sh);
-      return;
+      return render();
     }
     if (action === "unclaim" && item) {
-      const keys = claimKeys();
-      const sh = shopper();
       el.disabled = true;
       try {
-        if (keys[item.id]) await api.unclaim(item.id, keys[item.id]);
-        else if (sh) await api.unclaimAs(item.id, sh.code);
-        delete keys[item.id];
-        store.set("giftable.claims", keys);
+        await api.unclaim(session()?.token, item.id);
         toast("Released. Someone else can claim it now.");
       } catch (err) {
         toast(err.message);
@@ -1552,6 +1371,23 @@
     if (btn) btn.disabled = true;
     const token = store.get("giftable.admin", "");
     try {
+      if (kind === "login") {
+        const slug = String(fd.get("who") || "");
+        if (!slug) return toast("Choose your name");
+        const res = await api.login(slug, String(fd.get("pw") || ""));
+        if (!res || !res.ok) {
+          form.elements.pw.value = "";
+          form.elements.pw.focus();
+          return toast((res && res.error) || "Wrong password. Try again.");
+        }
+        setSession({ slug, token: res.token });
+        state.loaded = false;
+        state.error = null;
+        window.scrollTo(0, 0);
+        await render();
+        if (state.me) toast(`Welcome, ${state.me.name}!`);
+        return;
+      }
       if (kind === "parent-login") {
         const res = await api.adminLogin(String(fd.get("pw") || ""));
         if (!res || !res.ok) {
@@ -1567,12 +1403,12 @@
         const slug = String(fd.get("slug"));
         await api.adminSetPassword(token, slug, String(fd.get("pw") || ""));
         form.reset();
-        return toast(`Password updated for ${personBySlug(slug)?.name || slug}`);
+        return toast(`Password updated for ${state.names?.find((n) => n.slug === slug)?.name || slug}`);
       }
       if (kind === "add-person") {
         const name = String(fd.get("name") || "").trim();
-        await api.adminAddPerson(token, name, String(fd.get("pw") || ""));
-        await load();
+        await api.adminAddPerson(token, name, String(fd.get("pw") || ""), fd.get("has_list") === "on");
+        await Promise.all([loadNames(), load()]);
         await render();
         return toast(`${name} has been added 🎉`);
       }
