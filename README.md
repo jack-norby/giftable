@@ -83,6 +83,8 @@ after adding it.
 - **Photos and auto-fill.** Paste a store link and tap ✨ Fill in. Some stores
   (Amazon, for example) block this, so the details are typed in by hand.
 - **Sale prices**, a **price filter**, and a **thank-you list** from Dec 25.
+- **Countdown** to whichever comes next: a family birthday, Valentine's Day, Easter,
+  Mother's Day, Father's Day or Christmas. Birthdays are in `BIRTHDAYS` in `app.js`.
 - **Parent dashboard** (link at the bottom of the family page): progress and
   spending per kid, who's shopping, reset passwords, add people, and a
   spreadsheet backup. The parent password is set in the SQL Editor (see

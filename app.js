@@ -62,16 +62,58 @@
 
   const lights = (n) => `<div class="lights" aria-hidden="true">${"<i></i>".repeat(n)}</div>`;
 
-  function countdownText() {
-    const now = new Date();
+  // Birthdays as [name, month, day]. The countdown shows whichever birthday or
+  // gift-giving holiday comes next.
+  const BIRTHDAYS = [
+    ["Shauna", 1, 25],
+    ["Jack", 2, 8],
+    ["Jillian", 4, 25],
+    ["Lila", 6, 4],
+    ["Etta", 11, 21],
+    ["Andrew", 11, 22],
+  ];
+  // The nth Sunday of a month (month is 1-12).
+  const nthSunday = (year, month, n) => {
+    const firstWeekday = new Date(year, month - 1, 1).getDay();
+    return new Date(year, month - 1, 1 + ((7 - firstWeekday) % 7) + (n - 1) * 7);
+  };
+  // Easter Sunday (Gregorian computus).
+  const easter = (y) => {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const n = h + l - 7 * m + 114;
+    return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+  };
+  const HOLIDAYS = [
+    { name: "Valentine's Day", emoji: "💝", on: (y) => new Date(y, 1, 14) },
+    { name: "Easter", emoji: "🐣", on: easter },
+    { name: "Mother's Day", emoji: "💐", on: (y) => nthSunday(y, 5, 2) },
+    { name: "Father's Day", emoji: "👔", on: (y) => nthSunday(y, 6, 3) },
+    { name: "Christmas", emoji: "🎄", on: (y) => new Date(y, 11, 25), greeting: "Merry Christmas!" },
+  ];
+  const OCCASIONS = [
+    ...BIRTHDAYS.map(([who, month, day]) => ({
+      name: `${who}'s birthday`, emoji: "🎂", on: (y) => new Date(y, month - 1, day), greeting: `Happy birthday, ${who}!`,
+    })),
+    ...HOLIDAYS,
+  ];
+
+  function countdownText(now = new Date()) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    let xmas = new Date(now.getFullYear(), 11, 25);
-    if (today > xmas && now.getMonth() === 11) return "🎄 Merry Christmas!";
-    if (today > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
-    const days = Math.round((xmas - today) / 86400000);
-    if (days === 0) return "🎄 Merry Christmas!";
-    if (days === 1) return "🎅 Christmas is tomorrow!";
-    return `🎄 ${days} days until Christmas`;
+    const upcoming = OCCASIONS.map((o) => {
+      let date = o.on(today.getFullYear());
+      if (date < today) date = o.on(today.getFullYear() + 1);
+      return { ...o, days: Math.round((date - today) / 86400000) };
+    });
+    const days = Math.min(...upcoming.map((o) => o.days));
+    const next = upcoming.filter((o) => o.days === days); // more than one if they share a day
+    if (days === 0) return next.map((o) => `${o.emoji} ${o.greeting || `Happy ${o.name}!`}`).join(" ");
+    const icon = next[0].emoji;
+    const what = next.map((o) => o.name).join(" and ");
+    if (days === 1) return `${icon} ${what} ${next.length > 1 ? "are" : "is"} tomorrow!`;
+    return `${icon} ${days} days until ${what}`;
   }
 
   const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -316,7 +358,16 @@
       }
     }
     if (stale && state.loaded) store.set("giftable.claims", keys);
-    return state.items.filter((i) => isMyClaim(i.id));
+    return state.items.filter((i) => isMyClaim(i.id) && !isWrappedUp(i));
+  }
+  // Removed once the Christmas it was claimed for had arrived: the gift was given,
+  // so it leaves the shopping list instead of warning the shopper.
+  function isWrappedUp(item) {
+    const claimedAt = new Date(state.claimInfo[item.id]?.at || NaN);
+    if (!item.removed_at || isNaN(claimedAt)) return false;
+    let xmas = new Date(claimedAt.getFullYear(), 11, 25);
+    if (claimedAt >= xmas) xmas = new Date(claimedAt.getFullYear() + 1, 11, 25);
+    return new Date(item.removed_at) >= xmas;
   }
 
   // "New since your last visit": a visit ends after 30 minutes away.
@@ -859,7 +910,7 @@
       ${demoBanner()}
       <div class="list-head festive">${lights(14)}<div class="snowfall" aria-hidden="true"></div>
         <div class="avatar" style="--c:${avatarColor(p)}">${esc(p.name[0] || "?")}</div>
-        <div><h1>Hi ${esc(p.name)}!</h1><div class="sub">Add what you'd love this Christmas. ${countdownText()}</div></div>
+        <div><h1>Hi ${esc(p.name)}!</h1><div class="sub">Add what you'd love. ${countdownText()}</div></div>
       </div>
       <div class="private">🔒 You're logged in as <strong>${esc(p.name)}</strong>. Only you can change your list, and you'll never see who claimed what.
         <div class="share-row" style="justify-content:flex-start;margin-top:10px">
