@@ -83,9 +83,9 @@ after adding it.
 - **Photos and auto-fill.** Paste a store link and tap ✨ Fill in. Some stores
   (Amazon, for example) block this, so the details are typed in by hand.
 - **Sale prices**, a **price filter**, and a **thank-you list** from Dec 25.
-- **Countdown** to whichever comes next: a family birthday, Valentine's Day, Easter,
+- **Countdown** to whichever comes next: a family birthday, Valentine's Day,
   Mother's Day, Father's Day or Christmas. Birthdays are in `BIRTHDAYS` in `app.js`.
-- **Themes** follow the countdown: birthday, Valentine's Day, Easter, Mother's Day,
+- **Themes** follow the countdown: birthday, Valentine's Day, Mother's Day,
   Father's Day and Christmas. Add `?date=2027-02-10` to the address to preview any day.
 - **Parent dashboard** (link at the bottom of the family page): progress and
   spending per kid, who's shopping, reset passwords, add people, and a

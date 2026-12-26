@@ -59,9 +59,6 @@
   const flower = (x, y, r, petal, center) =>
     [0, 72, 144, 216, 288].map((d) => `<circle cx="${x}" cy="${y - r}" r="${r * 0.82}" fill="${petal}" transform="rotate(${d} ${x} ${y})"/>`).join("") +
     `<circle cx="${x}" cy="${y}" r="${r * 0.62}" fill="${center}"/>`;
-  const egg = (x, y, tilt, fill, band) =>
-    `<g transform="translate(${x} ${y}) rotate(${tilt})"><path d="M0-13C6-13 9.500-4 9.500 2A9.500 9.500 0 0 1-9.500 2C-9.500-4-6-13 0-13Z" fill="${fill}"/>
-      <path d="M-9.300 0l3.100-3 3.100 3 3.100-3 3.100 3 3.100-3 3.100 3" fill="none" stroke="${band}" stroke-width="2"/></g>`;
 
   const THEMES = {
     birthday: {
@@ -78,12 +75,6 @@
       emblem: `<svg viewBox="0 0 64 42" width="66" height="44">
         <g transform="translate(8 9) rotate(-12 12 11) scale(1.150)"><path d="${HEART}" fill="#ffb3c4"/></g>
         <g transform="translate(25 3) rotate(9 12 11) scale(1.450)"><path d="${HEART}" fill="#ff5c7f"/><path d="M5 8c0-2 1.200-3.300 2.800-3.500" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.500" stroke-linecap="round"/></g></svg>`,
-    },
-    easter: {
-      wish: "Easter", bar: "#5f4798",
-      emblem: `<svg viewBox="0 0 64 42" width="68" height="45">
-        ${egg(17, 24, -14, "#ffd76b", "#fff")}${egg(47, 24, 14, "#8fd8c4", "#fff")}${egg(32, 19, 0, "#ff9fbb", "#fff6d8")}
-        <path d="M4 40c1-6 2-9 3-9s1 4 2 6c1-5 2-9 3-9s2 5 3 8c1-4 2-7 3-7s2 4 3 7c1-5 2-8 3-8s2 5 3 8c1-4 2-7 3-7s2 4 3 7c1-5 2-9 3-9s2 6 3 9c1-4 2-7 3-7s2 4 3 7c1-5 2-9 3-9s2 6 3 9c1-3 2-6 3-6s1 5 2 9z" fill="#7cc576"/></svg>`,
     },
     mothers: {
       wish: "Mother's Day", bar: "#8c4046",
@@ -126,18 +117,8 @@
     const firstWeekday = new Date(year, month - 1, 1).getDay();
     return new Date(year, month - 1, 1 + ((7 - firstWeekday) % 7) + (n - 1) * 7);
   };
-  // Easter Sunday (Gregorian computus).
-  const easter = (y) => {
-    const a = y % 19, b = Math.floor(y / 100), c = y % 100;
-    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const n = h + l - 7 * m + 114;
-    return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
-  };
   const HOLIDAYS = [
     { name: "Valentine's Day", theme: "valentines", emoji: "💝", on: (y) => new Date(y, 1, 14) },
-    { name: "Easter", theme: "easter", emoji: "🐣", on: easter },
     { name: "Mother's Day", theme: "mothers", emoji: "💐", on: (y) => nthSunday(y, 5, 2) },
     { name: "Father's Day", theme: "fathers", emoji: "👔", on: (y) => nthSunday(y, 6, 3) },
     { name: "Christmas", theme: "christmas", emoji: "🎄", on: (y) => new Date(y, 11, 25), greeting: "Merry Christmas!" },

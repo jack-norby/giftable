@@ -484,12 +484,6 @@ html[data-theme="valentines"] {
   --panel-a: #bb3a5e; --panel-b: #8e1f42; --panel-c: #58112d; --wire: #4a0d25; --count: #ffd9b8;
   --d1: #ff9db3; --d2: #fff0ea; --d3: #ff6d8d; --d4: #ffc9a8;
 }
-html[data-theme="easter"] {
-  --bg: #fbf9f3; --surface-2: #f0ecf7; --line: #e3dcef; --muted: #655f75;
-  --pine: #5a4596; --pine-soft: #ece6f8; --berry: #b03a70; --berry-soft: #fbe5ef; --gold: #856307; --gold-soft: #fbf0c9;
-  --panel-a: #7d66b8; --panel-b: #5f4798; --panel-c: #3f2d6e; --wire: #35255f; --count: #ffe89a;
-  --d1: #ff9fbb; --d2: #ffd76b; --d3: #8fd8c4; --d4: #a9c8ff;
-}
 html[data-theme="mothers"] {
   --bg: #fcf6f0; --surface-2: #f6eae1; --line: #ecdccf; --muted: #705d52;
   --pine: #873d41; --pine-soft: #f7e3e0; --berry: #b03e63; --berry-soft: #fae3ea; --gold: #8d5c10; --gold-soft: #f9ebcd;
@@ -511,10 +505,6 @@ html[data-theme="fathers"] {
     --bg: #190d12; --surface: #26151c; --surface-2: #331d26; --line: #472a35; --muted: #bfa3ab;
     --pine: #f5a3ba; --pine-soft: #45202f; --berry: #ff7f9f; --berry-soft: #4a1c2b; --gold: #f3bd85; --gold-soft: #3f2a1c;
   }
-  html[data-theme="easter"] {
-    --bg: #13101d; --surface: #1e192c; --surface-2: #29223c; --line: #3a3152; --muted: #aea6c2;
-    --pine: #c0aef2; --pine-soft: #2f2550; --berry: #f593bd; --berry-soft: #43203a; --gold: #f3d36c; --gold-soft: #39301a;
-  }
   html[data-theme="mothers"] {
     --bg: #18100c; --surface: #241914; --surface-2: #31231c; --line: #443228; --muted: #bba698;
     --pine: #efac93; --pine-soft: #45281e; --berry: #f490ae; --berry-soft: #45202d; --gold: #f0c572; --gold-soft: #3c2e18;
@@ -526,7 +516,7 @@ html[data-theme="fathers"] {
 }
 
 /* Falling pieces: each theme recolors and reshapes the snow. */
-html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="easter"], [data-theme="mothers"], [data-theme="fathers"]) .snowfall span {
+html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="mothers"], [data-theme="fathers"]) .snowfall span {
   background: var(--d1); box-shadow: none; animation-name: snowfall, flutter;
 }
 html:not([data-theme="christmas"]) .snowfall span:nth-child(4n+2) { background: var(--d2); }
@@ -538,26 +528,22 @@ html[data-theme="valentines"] .snowfall span {
   border-radius: 0; scale: 2;
   clip-path: polygon(50% 100%, 8% 56%, 0 30%, 8% 10%, 25% 2%, 41% 8%, 50% 22%, 59% 8%, 75% 2%, 92% 10%, 100% 30%, 92% 56%);
 }
-html[data-theme="easter"] .snowfall span, html[data-theme="mothers"] .snowfall span { border-radius: 90% 10% 90% 10%; scale: 1.7; }
+html[data-theme="mothers"] .snowfall span { border-radius: 90% 10% 90% 10%; scale: 1.7; }
 html[data-theme="fathers"] .snowfall span {
   border-radius: 0; scale: 1.7;
   clip-path: polygon(50% 0, 62% 36%, 100% 37%, 69% 60%, 81% 97%, 50% 75%, 19% 97%, 31% 60%, 0 37%, 38% 36%);
 }
 
-/* Hanging decorations: bunting, hearts, eggs, flowers, ties in place of bulbs. */
-html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="easter"], [data-theme="mothers"], [data-theme="fathers"]) .lights i {
+/* Hanging decorations: bunting, hearts, flowers, ties in place of bulbs. */
+html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="mothers"], [data-theme="fathers"]) .lights i {
   box-shadow: none; animation-name: swing; animation-duration: 3.6s; transform-origin: 50% 0; border-radius: 0;
 }
-html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="easter"], [data-theme="mothers"], [data-theme="fathers"]) .lights i::before { content: none; }
+html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="mothers"], [data-theme="fathers"]) .lights i::before { content: none; }
 @keyframes swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 html[data-theme="birthday"] .lights i { width: 16px; height: 18px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 html[data-theme="valentines"] .lights i {
   width: 15px; height: 14px;
   clip-path: path("M7.5 14C2.300 10.200 .5 7.400 .5 4.600 .5 2 2.400 .6 4.200 .6 5.900 .6 7 1.600 7.500 2.700 8 1.600 9.100 .6 10.800 .6 12.600 .6 14.500 2 14.500 4.600 14.500 7.400 12.700 10.200 7.500 14Z");
-}
-html[data-theme="easter"] .lights i {
-  width: 12px; height: 16px; border-radius: 50% / 60% 60% 40% 40%;
-  background: linear-gradient(transparent 45%, rgba(255, 255, 255, .8) 45% 58%, transparent 58%), currentColor;
 }
 html[data-theme="mothers"] .lights i {
   width: 6px; height: 6px; margin-top: 16px; border-radius: 50%; background: #e39a2d;
@@ -569,7 +555,7 @@ html[data-theme="fathers"] .lights i {
   clip-path: polygon(22% 0, 78% 0, 64% 20%, 100% 78%, 50% 100%, 0 78%, 36% 20%);
 }
 
-/* Around each person's initial: balloon, heart, egg, flower, badge. */
+/* Around each person's initial: balloon, heart, flower, badge. */
 html[data-theme="birthday"] .avatar { border-radius: 50% / 47% 47% 53% 53%; margin: 0 0 20px; }
 html[data-theme="birthday"] .avatar::before {
   top: auto; bottom: -7px; width: 13px; height: 9px; border-radius: 0; background: var(--c, var(--pine));
@@ -588,12 +574,6 @@ html[data-theme="valentines"] .avatar, html[data-theme="valentines"] .festive .a
 }
 html[data-theme="valentines"] .avatar::before, html[data-theme="valentines"] .avatar::after { content: none; }
 
-html[data-theme="easter"] .avatar { width: 58px; height: 70px; border-radius: 50% / 60% 60% 40% 40%; margin-top: 0; }
-html[data-theme="easter"] .avatar::before, html[data-theme="easter"] .avatar::after {
-  left: 11px; right: 11px; top: 9px; width: auto; height: 6px; transform: none; border: 0; border-radius: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .75) 2px, transparent 2.500px) center / 9px 6px repeat-x;
-}
-html[data-theme="easter"] .avatar::after { top: auto; bottom: 9px; }
 
 html[data-theme="mothers"] .avatar { margin: 12px 8px 14px; }
 html[data-theme="mothers"] .avatar, html[data-theme="mothers"] .festive .avatar {
@@ -616,11 +596,6 @@ html[data-theme="birthday"] .person::before {
   background: repeating-linear-gradient(90deg, var(--d1) 0 14px, var(--d2) 14px 28px, var(--d3) 28px 42px, var(--d4) 42px 56px);
 }
 html[data-theme="valentines"] .person::before { height: 9px; background: radial-gradient(circle at 8px 0, var(--berry) 7px, transparent 7.500px) 0 0 / 16px 9px repeat-x; }
-html[data-theme="easter"] .person::before {
-  height: 9px; background:
-    linear-gradient(135deg, var(--d1) 25%, transparent 25%) 0 0 / 18px 18px repeat-x,
-    linear-gradient(225deg, var(--d1) 25%, transparent 25%) 0 0 / 18px 18px repeat-x, var(--d2);
-}
 html[data-theme="mothers"] .person::before {
   height: 9px; background:
     radial-gradient(circle at 8px 0, var(--berry) 7px, transparent 7.500px) 0 0 / 32px 9px repeat-x,
