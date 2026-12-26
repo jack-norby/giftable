@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Visit the database
         run: |
-          curl -sf -X POST "https://whpugkxgrhhwpefwpywy.supabase.co/rest/v1/rpc/giftable_get_all" \
+          curl -sf -X POST "https://whpugkxgrhhwpefwpywy.supabase.co/rest/v1/rpc/giftable_names" \
             -H "apikey: sb_publishable_FP0DL16qwNdYMzyLSGcmaA_EtuhxEk9" \
             -H "Content-Type: application/json" -d '{}' -o /dev/null
           echo "Database visited."
