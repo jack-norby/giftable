@@ -62,7 +62,7 @@
 
   const THEMES = {
     birthday: {
-      wish: "birthday", bar: "#1d3f86",
+      bar: "#1d3f86",
       emblem: `<svg viewBox="0 0 64 46" width="70" height="50">
         <rect x="20.500" y="9" width="3" height="10" rx="1" fill="#ff8fa3"/><rect x="30.500" y="9" width="3" height="10" rx="1" fill="#ffd54a"/><rect x="40.500" y="9" width="3" height="10" rx="1" fill="#6fd6c0"/>
         <path d="M22 2c2 3 2 6 0 6s-2-3 0-6zM32 2c2 3 2 6 0 6s-2-3 0-6zM42 2c2 3 2 6 0 6s-2-3 0-6z" fill="#ffc53d"/>
@@ -71,27 +71,27 @@
         <rect x="5" y="42" width="54" height="3" rx="1.500" fill="#dfe8fb"/></svg>`,
     },
     valentines: {
-      wish: "Valentine's Day", bar: "#8e1f42",
+      bar: "#8e1f42",
       emblem: `<svg viewBox="0 0 64 42" width="66" height="44">
         <g transform="translate(8 9) rotate(-12 12 11) scale(1.150)"><path d="${HEART}" fill="#ffb3c4"/></g>
         <g transform="translate(25 3) rotate(9 12 11) scale(1.450)"><path d="${HEART}" fill="#ff5c7f"/><path d="M5 8c0-2 1.200-3.300 2.800-3.500" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.500" stroke-linecap="round"/></g></svg>`,
     },
     mothers: {
-      wish: "Mother's Day", bar: "#8c4046",
+      bar: "#8c4046",
       emblem: `<svg viewBox="0 0 64 44" width="68" height="47">
         <path d="M32 43C31 34 24 27 17 23M32 43c1-9 8-16 15-20M32 43V20" fill="none" stroke="#8fb98a" stroke-width="2" stroke-linecap="round"/>
         <path d="M27 36c-7 1-11-2-13-6 6-1 11 1 13 6zM37 36c7 1 11-2 13-6-6-1-11 1-13 6z" fill="#8fb98a"/>
         ${flower(15, 19, 5.5, "#ffd9c7", "#e39a2d")}${flower(49, 19, 5.5, "#ffb9c9", "#e39a2d")}${flower(32, 13, 7, "#fff1e6", "#f0b03f")}</svg>`,
     },
     fathers: {
-      wish: "Father's Day", bar: "#263b49",
+      bar: "#263b49",
       emblem: `<svg viewBox="0 0 64 40" width="68" height="42">
         <path d="M29 20C22 10 11 5 6 7c-3 1-3 25 0 26 5 2 16-3 23-13zM35 20c7-10 18-15 23-13 3 1 3 25 0 26-5 2-16-3-23-13z" fill="#e28b3d"/>
         <path d="M29 20C24 15 17 12 11 11M29 20c-5 5-12 8-18 9M35 20c5-5 12-8 18-9M35 20c5 5 12 8 18 9" fill="none" stroke="#a9591c" stroke-width="1.600" stroke-linecap="round"/>
         <rect x="26" y="13" width="12" height="14" rx="4" fill="#f6b26b"/></svg>`,
     },
     christmas: {
-      wish: "Christmas", bar: "#1f4d3a",
+      bar: "#1f4d3a",
       emblem: `<svg viewBox="0 0 64 40" width="64" height="40">
         <path d="M30 22c-6-10-18-12-26-8 6 1 8 5 7 9 4-2 8 0 9 4 3-3 7-4 10-5z" fill="#3f8f5e"/>
         <path d="M34 22c6-10 18-12 26-8-6 1-8 5-7 9-4-2-8 0-9 4-3-3-7-4-10-5z" fill="#2f7a4d"/>
@@ -546,7 +546,7 @@
         <div class="hero-inner">
           <div class="emblem" aria-hidden="true">${theme().emblem}</div>
           <h1>Giftable</h1>
-          <p>Our family's ${theme().wish} wish lists. ${text}</p>
+          <p>Our family's wish lists. ${text}</p>
           <div class="countdown">${countdownText()}</div>
         </div>
       </section>`;
@@ -1278,7 +1278,7 @@
       state.names = null;
       return render();
     }
-    if (action === "share-family") return share(familyLink(), "Giftable", `Our family's ${theme().wish} wish lists ${theme().emoji}`);
+    if (action === "share-family") return share(familyLink(), "Giftable", `Our family's wish lists ${theme().emoji}`);
     if (action === "share-person") {
       const sp = personBySlug(el.dataset.slug);
       return share(personLink(sp), `${sp.name}'s Giftable list`, `${sp.name}'s wish list ${theme().emoji}`);
