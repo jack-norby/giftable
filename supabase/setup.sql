@@ -709,3 +709,126 @@ grant execute on function
   giftable_admin_ok(text), giftable_admin_login(text), giftable_admin_set_password(text, text, text),
   giftable_admin_add_person(text, text, text), giftable_admin_change_password(text, text)
 to anon, authenticated;
+
+-- =============================================================================
+-- Update 6: everyone logs in before seeing any list.
+-- The lists only come back for a valid login, without claims on your own list.
+-- =============================================================================
+alter table giftable_people   add column if not exists has_list boolean not null default true;
+alter table giftable_shoppers add column if not exists person_id uuid references giftable_people(id) on delete set null;
+
+-- Names for the login screen. Nothing else is readable without logging in.
+create or replace function giftable_names()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('slug', slug, 'name', name) order by sort, name), '[]'::jsonb)
+    from giftable_people;
+$$;
+
+create or replace function giftable_lists(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_me giftable_people%rowtype;
+begin
+  select * into v_me from giftable_people where id = giftable_person_for(p_token);
+  if v_me.id is null then raise exception 'LOGIN_REQUIRED'; end if;
+  return jsonb_build_object(
+    'me', jsonb_build_object('slug', v_me.slug, 'name', v_me.name, 'has_list', v_me.has_list),
+    'people', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', id, 'slug', slug, 'name', name, 'colors', colors, 'sizes', sizes, 'sort', sort)
+        order by sort, name) from giftable_people where has_list), '[]'::jsonb),
+    -- Removed gifts only go to the shopper who claimed them.
+    'items', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', i.id, 'person_id', i.person_id, 'category', i.category, 'name', i.name, 'link', i.link,
+        'price', i.price, 'sale_price', i.sale_price, 'image_url', i.image_url, 'top_pick', i.top_pick,
+        'priority', i.priority, 'size', i.size, 'color', i.color, 'notes', i.notes,
+        'created_at', i.created_at, 'updated_at', i.updated_at, 'removed_at', i.removed_at)
+        order by i.created_at)
+        from giftable_items i
+       where i.removed_at is null or (i.person_id <> v_me.id and exists (
+         select 1 from giftable_claims c join giftable_shoppers s on s.id = c.shopper_id
+          where c.item_id = i.id and s.person_id = v_me.id))), '[]'::jsonb),
+    -- Claims on your own list are never sent.
+    'claims', coalesce((select jsonb_agg(jsonb_build_object(
+        'item_id', c.item_id, 'claimed_by', c.claimed_by, 'claimed_at', c.created_at, 'bought', c.bought,
+        'mine', coalesce(s.person_id = v_me.id, false)))
+        from giftable_claims c
+        join giftable_items i on i.id = c.item_id
+        left join giftable_shoppers s on s.id = c.shopper_id
+       where i.person_id <> v_me.id
+         and (i.removed_at is null or s.person_id = v_me.id)), '[]'::jsonb)
+  );
+end;
+$$;
+
+create or replace function giftable_claim_by(p_token text, p_item_id uuid)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+declare v_person uuid := giftable_person_for(p_token); v_name text; v_owner uuid; v_shopper uuid; v_done uuid;
+begin
+  if v_person is null then raise exception 'LOGIN_REQUIRED'; end if;
+  select person_id into v_owner from giftable_items where id = p_item_id and removed_at is null;
+  if v_owner is null then raise exception 'This gift was removed from the list'; end if;
+  if v_owner = v_person then raise exception 'That one is on your own list'; end if;
+  select name into v_name from giftable_people where id = v_person;
+  select id into v_shopper from giftable_shoppers where person_id = v_person order by created_at limit 1;
+  if v_shopper is null then
+    insert into giftable_shoppers (code, name, person_id)
+    values ('P-' || upper(encode(gen_random_bytes(8), 'hex')), v_name, v_person) returning id into v_shopper;
+  end if;
+  insert into giftable_claims (item_id, claimed_by, shopper_id) values (p_item_id, v_name, v_shopper)
+  on conflict (item_id) do nothing returning item_id into v_done;
+  if v_done is null then raise exception 'Someone already claimed this gift'; end if;
+  return true;
+end;
+$$;
+
+create or replace function giftable_unclaim_by(p_token text, p_item_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_person uuid := giftable_person_for(p_token); v_count int;
+begin
+  if v_person is null then raise exception 'LOGIN_REQUIRED'; end if;
+  delete from giftable_claims where item_id = p_item_id
+     and shopper_id in (select id from giftable_shoppers where person_id = v_person);
+  get diagnostics v_count = row_count;
+  if v_count > 0 then delete from giftable_items where id = p_item_id and removed_at is not null; end if;
+  return v_count > 0;
+end;
+$$;
+
+create or replace function giftable_bought_by(p_token text, p_item_id uuid, p_bought boolean)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_person uuid := giftable_person_for(p_token); v_count int;
+begin
+  if v_person is null then raise exception 'LOGIN_REQUIRED'; end if;
+  update giftable_claims set bought = coalesce(p_bought, false) where item_id = p_item_id
+     and shopper_id in (select id from giftable_shoppers where person_id = v_person);
+  get diagnostics v_count = row_count;
+  return v_count > 0;
+end;
+$$;
+
+-- Add someone from the parent dashboard, with a wish list or just for shopping.
+create or replace function giftable_admin_add_member(p_token text, p_name text, p_pw text, p_has_list boolean)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_slug text := giftable_admin_add_person(p_token, p_name, p_pw);
+begin
+  update giftable_people set has_list = coalesce(p_has_list, true) where slug = v_slug;
+  return v_slug;
+end;
+$$;
+
+grant execute on function giftable_names(), giftable_lists(text), giftable_claim_by(text, uuid),
+  giftable_unclaim_by(text, uuid), giftable_bought_by(text, uuid, boolean),
+  giftable_admin_add_member(text, text, text, boolean) to anon, authenticated;
+
+-- Close the doors that worked without logging in.
+create or replace function giftable_get_all()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  raise exception 'Giftable has been updated. Please refresh this page to log in.';
+end;
+$$;
+revoke execute on function
+  giftable_claim(uuid, text), giftable_unclaim(uuid, text), giftable_mark_bought(uuid, text, boolean),
+  giftable_shopper_start(text), giftable_shopper_get(text),
+  giftable_claim_as(uuid, text), giftable_unclaim_as(uuid, text), giftable_mark_bought_as(uuid, text, boolean),
+  giftable_admin_add_person(text, text, text)
+from public, anon, authenticated;
