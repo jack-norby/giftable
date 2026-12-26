@@ -5,7 +5,8 @@ Our family's wish lists, for birthdays and holidays all year.
 - Each kid logs in with their name and a password to fill in their own list.
 - Parents, grandparents and anyone else open the **family link**, pick a person,
   and tap **I'll get this** so nobody buys the same gift twice.
-- The kid never sees what's been claimed on their own list.
+- Nobody sees what's been claimed on their own list, before or after the big day.
+  That includes the parent dashboard and its spreadsheet.
 - Works on any phone or computer, and can be added to the home screen like an app.
 
 Categories: Beauty & body, Books, Games, Clothing, Shoes, Essentials (underwear,
@@ -82,7 +83,7 @@ after adding it.
 - **⭐ Top picks.** Each person can star up to 3 gifts; they show first.
 - **Photos and auto-fill.** Paste a store link and tap ✨ Fill in. Some stores
   (Amazon, for example) block this, so the details are typed in by hand.
-- **Sale prices**, a **price filter**, and a **thank-you list** from Dec 25.
+- **Sale prices** and a **price filter**.
 - **Countdown** to whichever comes next: a family birthday, Valentine's Day,
   Mother's Day, Father's Day or Christmas. Birthdays are in `BIRTHDAYS` in `app.js`.
 - **Themes** follow the countdown: birthday, Valentine's Day, Mother's Day,

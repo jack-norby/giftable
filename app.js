@@ -388,12 +388,6 @@
   const saleTag = (i) => (i.sale_price ? `<span class="tag on-sale">🏷️ On sale</span>` : "");
   const money = (n) => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-  // From Christmas Day through January, kids can see who gave them what.
-  const thankYouTime = () => {
-    const d = new Date();
-    return (d.getMonth() === 11 && d.getDate() >= 25) || d.getMonth() === 0;
-  };
-
   // The shopper using this device: { code, id, name }. Their code brings the
   // same shopping list to any phone or computer.
   const shopper = () => store.get("giftable.shopper", null);
@@ -604,7 +598,6 @@
 
     let actions = "";
     let notice = "";
-    const fromNote = thankYouTime() && claimedBy ? `<span class="claim-note from-note">🎁 From <strong>${esc(claimedBy)}</strong></span>` : "";
     if (mode === "give" && claimedBy && mine && changedSinceClaim(item)) {
       const who = personById(item.person_id);
       notice = `<div class="warn">⚠️ ${esc(who ? who.name : "They")} changed this after you claimed it. Double-check the details.
@@ -614,9 +607,9 @@
       actions = `${linkBtn}<span class="spacer" style="flex:1"></span>
         <button class="btn small star${item.top_pick ? " on" : ""}" data-action="toggle-top" data-id="${esc(item.id)}" aria-pressed="${!!item.top_pick}" title="Top pick">${item.top_pick ? "★" : "☆"} Top pick</button>
         <button class="btn small" data-action="edit-item" data-id="${esc(item.id)}">Edit</button>
-        <button class="btn small ghost" data-action="delete-item" data-id="${esc(item.id)}">Delete</button>${fromNote ? `<div style="flex-basis:100%">${fromNote}</div>` : ""}`;
+        <button class="btn small ghost" data-action="delete-item" data-id="${esc(item.id)}">Delete</button>`;
     } else if (mode === "own") {
-      actions = linkBtn + fromNote;
+      actions = linkBtn; // never hint at whether someone is giving it
     } else if (claimedBy && mine) {
       const bought = state.claimInfo[item.id]?.bought;
       actions = `${linkBtn}<span class="claim-note">✅ <strong>${bought ? "You bought this" : "You're getting this"}</strong></span>
@@ -700,7 +693,6 @@
         ${mineCount ? `<a class="btn small primary" href="#/mine">🛍️ My shopping list (${mineCount})</a>` : ""}
         <button class="btn small" data-action="share-person" data-slug="${esc(p.slug)}">Share ${esc(p.name)}'s list</button>
       </div>
-      ${thankYouTime() && own ? `<div class="banner">🎁 You can now see who gave you each Christmas gift, for your thank-you notes.</div>` : ""}
       ${all.length ? (topPicksSection(items, own ? "own" : "give") + categorySections(items.filter((i) => !i.top_pick), own ? "own" : "give")) || `<div class="empty">${maxPrice ? `Nothing left under ${money(maxPrice)}. Try a higher price.` : "Every gift has been claimed. 🎉"}</div>`
         : `<div class="empty">${esc(p.name)} hasn't added anything yet. Check back soon!</div>`}
     </div>`;
@@ -814,6 +806,7 @@
 
     const rows = state.people.map((p) => {
       const items = itemsFor(p);
+      if (isMine(p)) return { p, items, hidden: true, claimed: [], bought: [], spent: 0 };
       const claimed = items.filter((i) => state.claims[i.id]);
       const bought = claimed.filter((i) => state.claimInfo[i.id]?.bought);
       const spent = claimed.reduce((a, i) => a + (priceValue(currentPrice(i)) || 0), 0);
@@ -827,11 +820,11 @@
     const shoppers = {};
     for (const it of state.items) {
       const info = state.claimInfo[it.id];
-      if (!info || it.removed_at) continue;
+      const kid = personById(it.person_id);
+      if (!info || it.removed_at || (kid && isMine(kid))) continue;
       const s = (shoppers[info.by] ||= { name: info.by, count: 0, spent: 0, kids: new Set() });
       s.count++;
       s.spent += priceValue(currentPrice(it)) || 0;
-      const kid = personById(it.person_id);
       if (kid) s.kids.add(kid.name);
     }
     const shopperRows = Object.values(shoppers).sort((a, b) => b.spent - a.spent);
@@ -849,8 +842,12 @@
         <div class="stat"><div class="num">${money(totals.spent)}</div><div class="label">Being spent</div></div>
       </div>
 
-      <section class="category"><h2>How each kid is doing</h2>
-        ${rows.map((r) => `<div class="kid-row" style="--c:${avatarColor(r.p)}">
+      <section class="category"><h2>How each person is doing</h2>
+        ${rows.map((r) => r.hidden ? `<div class="kid-row" style="--c:${avatarColor(r.p)}">
+          <div class="kid-name"><span class="dot"></span><strong>${esc(r.p.name)}</strong>
+            <span class="sub">${r.items.length} gift idea${r.items.length === 1 ? "" : "s"}</span></div>
+          <div class="kid-money">🙈 This is your list, so what's been claimed is hidden and left out of the totals.</div>
+        </div>` : `<div class="kid-row" style="--c:${avatarColor(r.p)}">
           <div class="kid-name"><span class="dot"></span><strong>${esc(r.p.name)}</strong>
             <span class="sub">${r.claimed.length} of ${r.items.length} claimed · ${r.bought.length} bought</span></div>
           <div class="bar" role="img" aria-label="${esc(r.p.name)}: ${money(r.spent)} being spent"><span style="width:${Math.round((r.spent / maxSpent) * 100)}%"></span></div>
@@ -907,11 +904,12 @@
     };
     const lines = [head.map(cell).join(",")];
     for (const p of state.people) {
+      const mine = isMine(p); // keep your own surprises out of the spreadsheet too
       for (const i of itemsFor(p)) {
-        const info = state.claimInfo[i.id];
+        const info = mine ? null : state.claimInfo[i.id];
         const pr = PRIORITIES.find(([k]) => k === i.priority);
         lines.push([p.name, CAT[i.category]?.name || i.category, i.name, i.link, i.price, i.sale_price, pr ? pr[1] : i.priority,
-          i.top_pick ? "Yes" : "", i.size, i.color, i.notes, info?.by || "", info?.bought ? "Yes" : "", (i.created_at || "").slice(0, 10)].map(cell).join(","));
+          i.top_pick ? "Yes" : "", i.size, i.color, i.notes, mine ? "(hidden: your list)" : info?.by || "", info?.bought ? "Yes" : "", (i.created_at || "").slice(0, 10)].map(cell).join(","));
       }
     }
     const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
