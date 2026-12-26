@@ -1,7 +1,7 @@
 {
   "name": "Giftable",
   "short_name": "Giftable",
-  "description": "Our family Christmas wish lists.",
+  "description": "Our family's wish lists for birthdays and holidays.",
   "scope": "./",
   "display": "standalone",
   "background_color": "#faf6ef",

@@ -1,4 +1,4 @@
-/* Giftable — family Christmas wish lists */
+/* Giftable — family wish lists */
 (() => {
   "use strict";
 
@@ -52,13 +52,62 @@
   };
 
   // ---------------------------------------------------------------------------
-  // Christmas decorations
+  // Themes. The app wears the theme of whatever the countdown points at.
+  // Colors and shapes are in styles.css under html[data-theme="..."].
   // ---------------------------------------------------------------------------
-  const HOLLY = `<svg viewBox="0 0 64 40" width="64" height="40">
-    <path d="M30 22c-6-10-18-12-26-8 6 1 8 5 7 9 4-2 8 0 9 4 3-3 7-4 10-5z" fill="#3f8f5e"/>
-    <path d="M34 22c6-10 18-12 26-8-6 1-8 5-7 9-4-2-8 0-9 4-3-3-7-4-10-5z" fill="#2f7a4d"/>
-    <circle cx="27" cy="25" r="5" fill="#d23a4f"/><circle cx="37" cy="25" r="5" fill="#c02a40"/><circle cx="32" cy="19" r="5" fill="#e04a5e"/>
-    <circle cx="30.5" cy="17.5" r="1.4" fill="#fff" opacity=".7"/></svg>`;
+  const HEART = "M12 21C5 15.500 1.500 11.800 1.500 7.500 1.500 4 4.200 1.500 7.300 1.500 9.300 1.500 11 2.600 12 4.300 13 2.600 14.700 1.500 16.700 1.500 19.800 1.500 22.500 4 22.500 7.500 22.500 11.800 19 15.500 12 21Z";
+  const flower = (x, y, r, petal, center) =>
+    [0, 72, 144, 216, 288].map((d) => `<circle cx="${x}" cy="${y - r}" r="${r * 0.82}" fill="${petal}" transform="rotate(${d} ${x} ${y})"/>`).join("") +
+    `<circle cx="${x}" cy="${y}" r="${r * 0.62}" fill="${center}"/>`;
+  const egg = (x, y, tilt, fill, band) =>
+    `<g transform="translate(${x} ${y}) rotate(${tilt})"><path d="M0-13C6-13 9.500-4 9.500 2A9.500 9.500 0 0 1-9.500 2C-9.500-4-6-13 0-13Z" fill="${fill}"/>
+      <path d="M-9.300 0l3.100-3 3.100 3 3.100-3 3.100 3 3.100-3 3.100 3" fill="none" stroke="${band}" stroke-width="2"/></g>`;
+
+  const THEMES = {
+    birthday: {
+      wish: "birthday", bar: "#1d3f86",
+      emblem: `<svg viewBox="0 0 64 46" width="70" height="50">
+        <rect x="20.500" y="9" width="3" height="10" rx="1" fill="#ff8fa3"/><rect x="30.500" y="9" width="3" height="10" rx="1" fill="#ffd54a"/><rect x="40.500" y="9" width="3" height="10" rx="1" fill="#6fd6c0"/>
+        <path d="M22 2c2 3 2 6 0 6s-2-3 0-6zM32 2c2 3 2 6 0 6s-2-3 0-6zM42 2c2 3 2 6 0 6s-2-3 0-6z" fill="#ffc53d"/>
+        <rect x="15" y="18" width="34" height="13" rx="4" fill="#fff3e2"/><path d="M15 22c0-3 1.500-4 4-4h26c2.500 0 4 1 4 4 0 4-4.300 4-5.700 1-1.400 3-4.300 3-5.700 0-1.400 3-4.300 3-5.600 0-1.400 3-4.300 3-5.700 0-1.400 3-4.300 3-5.600 0-1.400 3-5.700 3-5.700-1z" fill="#ff8fa3"/>
+        <rect x="9" y="30" width="46" height="13" rx="4" fill="#ffe0ea"/><circle cx="17" cy="37" r="1.800" fill="#4d8df0"/><circle cx="27" cy="37" r="1.800" fill="#ffb020"/><circle cx="37" cy="37" r="1.800" fill="#3fbfa5"/><circle cx="47" cy="37" r="1.800" fill="#f0567a"/>
+        <rect x="5" y="42" width="54" height="3" rx="1.500" fill="#dfe8fb"/></svg>`,
+    },
+    valentines: {
+      wish: "Valentine's Day", bar: "#8e1f42",
+      emblem: `<svg viewBox="0 0 64 42" width="66" height="44">
+        <g transform="translate(8 9) rotate(-12 12 11) scale(1.150)"><path d="${HEART}" fill="#ffb3c4"/></g>
+        <g transform="translate(25 3) rotate(9 12 11) scale(1.450)"><path d="${HEART}" fill="#ff5c7f"/><path d="M5 8c0-2 1.200-3.300 2.800-3.500" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.500" stroke-linecap="round"/></g></svg>`,
+    },
+    easter: {
+      wish: "Easter", bar: "#5f4798",
+      emblem: `<svg viewBox="0 0 64 42" width="68" height="45">
+        ${egg(17, 24, -14, "#ffd76b", "#fff")}${egg(47, 24, 14, "#8fd8c4", "#fff")}${egg(32, 19, 0, "#ff9fbb", "#fff6d8")}
+        <path d="M4 40c1-6 2-9 3-9s1 4 2 6c1-5 2-9 3-9s2 5 3 8c1-4 2-7 3-7s2 4 3 7c1-5 2-8 3-8s2 5 3 8c1-4 2-7 3-7s2 4 3 7c1-5 2-9 3-9s2 6 3 9c1-4 2-7 3-7s2 4 3 7c1-5 2-9 3-9s2 6 3 9c1-3 2-6 3-6s1 5 2 9z" fill="#7cc576"/></svg>`,
+    },
+    mothers: {
+      wish: "Mother's Day", bar: "#8c4046",
+      emblem: `<svg viewBox="0 0 64 44" width="68" height="47">
+        <path d="M32 43C31 34 24 27 17 23M32 43c1-9 8-16 15-20M32 43V20" fill="none" stroke="#8fb98a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M27 36c-7 1-11-2-13-6 6-1 11 1 13 6zM37 36c7 1 11-2 13-6-6-1-11 1-13 6z" fill="#8fb98a"/>
+        ${flower(15, 19, 5.5, "#ffd9c7", "#e39a2d")}${flower(49, 19, 5.5, "#ffb9c9", "#e39a2d")}${flower(32, 13, 7, "#fff1e6", "#f0b03f")}</svg>`,
+    },
+    fathers: {
+      wish: "Father's Day", bar: "#263b49",
+      emblem: `<svg viewBox="0 0 64 40" width="68" height="42">
+        <path d="M29 20C22 10 11 5 6 7c-3 1-3 25 0 26 5 2 16-3 23-13zM35 20c7-10 18-15 23-13 3 1 3 25 0 26-5 2-16-3-23-13z" fill="#e28b3d"/>
+        <path d="M29 20C24 15 17 12 11 11M29 20c-5 5-12 8-18 9M35 20c5-5 12-8 18-9M35 20c5 5 12 8 18 9" fill="none" stroke="#a9591c" stroke-width="1.600" stroke-linecap="round"/>
+        <rect x="26" y="13" width="12" height="14" rx="4" fill="#f6b26b"/></svg>`,
+    },
+    christmas: {
+      wish: "Christmas", bar: "#1f4d3a",
+      emblem: `<svg viewBox="0 0 64 40" width="64" height="40">
+        <path d="M30 22c-6-10-18-12-26-8 6 1 8 5 7 9 4-2 8 0 9 4 3-3 7-4 10-5z" fill="#3f8f5e"/>
+        <path d="M34 22c6-10 18-12 26-8-6 1-8 5-7 9-4-2-8 0-9 4-3-3-7-4-10-5z" fill="#2f7a4d"/>
+        <circle cx="27" cy="25" r="5" fill="#d23a4f"/><circle cx="37" cy="25" r="5" fill="#c02a40"/><circle cx="32" cy="19" r="5" fill="#e04a5e"/>
+        <circle cx="30.5" cy="17.5" r="1.4" fill="#fff" opacity=".7"/></svg>`,
+    },
+  };
 
   const lights = (n) => `<div class="lights" aria-hidden="true">${"<i></i>".repeat(n)}</div>`;
 
@@ -87,20 +136,29 @@
     return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
   };
   const HOLIDAYS = [
-    { name: "Valentine's Day", emoji: "💝", on: (y) => new Date(y, 1, 14) },
-    { name: "Easter", emoji: "🐣", on: easter },
-    { name: "Mother's Day", emoji: "💐", on: (y) => nthSunday(y, 5, 2) },
-    { name: "Father's Day", emoji: "👔", on: (y) => nthSunday(y, 6, 3) },
-    { name: "Christmas", emoji: "🎄", on: (y) => new Date(y, 11, 25), greeting: "Merry Christmas!" },
+    { name: "Valentine's Day", theme: "valentines", emoji: "💝", on: (y) => new Date(y, 1, 14) },
+    { name: "Easter", theme: "easter", emoji: "🐣", on: easter },
+    { name: "Mother's Day", theme: "mothers", emoji: "💐", on: (y) => nthSunday(y, 5, 2) },
+    { name: "Father's Day", theme: "fathers", emoji: "👔", on: (y) => nthSunday(y, 6, 3) },
+    { name: "Christmas", theme: "christmas", emoji: "🎄", on: (y) => new Date(y, 11, 25), greeting: "Merry Christmas!" },
   ];
   const OCCASIONS = [
     ...BIRTHDAYS.map(([who, month, day]) => ({
-      name: `${who}'s birthday`, emoji: "🎂", on: (y) => new Date(y, month - 1, day), greeting: `Happy birthday, ${who}!`,
+      name: `${who}'s birthday`, who, theme: "birthday", emoji: "🎂", on: (y) => new Date(y, month - 1, day), greeting: `Happy birthday, ${who}!`,
     })),
     ...HOLIDAYS,
   ];
 
-  function countdownText(now = new Date()) {
+  // Add ?date=2027-02-10 to the address to see how Giftable will look that day.
+  const previewDate = (() => {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(new URLSearchParams(location.search).get("date") || "");
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+  })();
+
+  // The next birthday or holiday: how many days away, and which (two can share a day).
+  function nextUp(now = previewDate || new Date()) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const upcoming = OCCASIONS.map((o) => {
       let date = o.on(today.getFullYear());
@@ -108,7 +166,11 @@
       return { ...o, days: Math.round((date - today) / 86400000) };
     });
     const days = Math.min(...upcoming.map((o) => o.days));
-    const next = upcoming.filter((o) => o.days === days); // more than one if they share a day
+    return { days, next: upcoming.filter((o) => o.days === days) };
+  }
+
+  function countdownText(now) {
+    const { days, next } = nextUp(now);
     if (days === 0) return next.map((o) => `${o.emoji} ${o.greeting || `Happy ${o.name}!`}`).join(" ");
     const icon = next[0].emoji;
     const what = next.map((o) => o.name).join(" and ");
@@ -116,8 +178,21 @@
     return `${icon} ${days} days until ${what}`;
   }
 
+  // Theme details for the next occasion, plus the words that go with it.
+  function theme() {
+    const o = nextUp().next[0];
+    const signoff = o.who ? `Celebrating ${o.who} next` : `${(o.greeting || `Happy ${o.name}!`).replace("!", "")} from our family`;
+    return { ...THEMES[o.theme], key: o.theme, emoji: o.emoji, signoff: `${signoff} ${o.emoji}` };
+  }
+  function applyTheme() {
+    const t = theme();
+    document.documentElement.dataset.theme = t.key;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.bar);
+  }
+  applyTheme();
+
   const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  function letItSnow() {
+  function fillConfetti() {
     if (reduceMotion()) return;
     document.querySelectorAll(".snowfall:empty").forEach((box) => {
       let html = "";
@@ -210,7 +285,7 @@
     toast._t = setTimeout(() => (t.hidden = true), 2600);
   }
 
-  const baseUrl = () => location.href.split("#")[0];
+  const baseUrl = () => location.origin + location.pathname; // never share a preview date
   const familyLink = () => baseUrl();
   const personLink = (p) => `${baseUrl()}#/${p.slug}`;
 
@@ -414,8 +489,9 @@
 
   let rendering = 0;
   async function render() {
+    applyTheme(); // the day may have changed since the app was opened
     await renderPage();
-    letItSnow();
+    fillConfetti();
     touchVisit();
   }
   async function renderPage() {
@@ -450,6 +526,9 @@
     </header>`;
   }
   const demoBanner = () =>
+    (previewDate ? `<div class="banner">👀 Previewing ${previewDate.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}. <a href="${esc(baseUrl())}">Back to today</a></div>` : "") +
+    notConnected();
+  const notConnected = () =>
     DEMO ? `<div class="banner"><strong>Not connected.</strong> Add the Supabase address and key to config.js.</div>` : "";
 
   // ---------------------------------------------------------------------------
@@ -478,9 +557,9 @@
       ${demoBanner()}
       <section class="hero festive">${lights(18)}<div class="snowfall" aria-hidden="true"></div>
         <div class="hero-inner">
-          <div class="holly" aria-hidden="true">${HOLLY}</div>
+          <div class="emblem" aria-hidden="true">${theme().emblem}</div>
           <h1>Giftable</h1>
-          <p>Our family's Christmas wish lists. Pick a person to see what they'd love, and claim a gift so nobody doubles up.</p>
+          <p>Our family's ${theme().wish} wish lists. Pick a person to see what they'd love, and claim a gift so nobody doubles up.</p>
           <div class="countdown">${countdownText()}</div>
         </div>
       </section>
@@ -502,7 +581,7 @@
           <li>Tip: use your browser's <strong>Share → Add to Home Screen</strong> to keep Giftable like an app.</li>
         </ol>
       </section>
-      <footer class="foot">Merry Christmas from our family 🎄<br><a class="parent-link" href="#/parent">Parent dashboard</a></footer>
+      <footer class="foot">${esc(theme().signoff)}<br><a class="parent-link" href="#/parent">Parent dashboard</a></footer>
     </div>`;
   }
 
@@ -640,7 +719,7 @@
         ${mineCount ? `<a class="btn small primary" href="#/mine">🛍️ My shopping list (${mineCount})</a>` : ""}
         <button class="btn small" data-action="share-person" data-slug="${esc(p.slug)}">Share ${esc(p.name)}'s list</button>
       </div>
-      ${thankYouTime() && own ? `<div class="banner">🎄 Merry Christmas! You can now see who gave you each gift, for your thank-you notes.</div>` : ""}
+      ${thankYouTime() && own ? `<div class="banner">🎁 You can now see who gave you each Christmas gift, for your thank-you notes.</div>` : ""}
       ${all.length ? (topPicksSection(items, own ? "own" : "give") + categorySections(items.filter((i) => !i.top_pick), own ? "own" : "give")) || `<div class="empty">${maxPrice ? `Nothing left under ${money(maxPrice)}. Try a higher price.` : "Every gift has been claimed. 🎉"}</div>`
         : `<div class="empty">${esc(p.name)} hasn't added anything yet. Check back soon!</div>`}
     </div>`;
@@ -742,7 +821,7 @@
       app.innerHTML = `<div class="wrap">${topbar(true)}
         <div class="list-head festive">${lights(14)}<div class="snowfall" aria-hidden="true"></div>
           <div class="avatar" style="--c:#a8841a">🔐</div>
-          <div><h1>Parent dashboard</h1><div class="sub">For parents only. Kids, no peeking! 🎅</div></div>
+          <div><h1>Parent dashboard</h1><div class="sub">For parents only. Kids, no peeking! 👀</div></div>
         </div>
         <form class="panel" data-form="parent-login">
           <div class="field"><label for="p-pw">Parent password</label>
@@ -1371,10 +1450,10 @@
       state.loaded = false;
       return render();
     }
-    if (action === "share-family") return share(familyLink(), "Giftable", "Our family Christmas wish lists 🎄");
+    if (action === "share-family") return share(familyLink(), "Giftable", `Our family's ${theme().wish} wish lists ${theme().emoji}`);
     if (action === "share-person") {
       const sp = personBySlug(el.dataset.slug);
-      return share(personLink(sp), `${sp.name}'s Giftable list`, `${sp.name}'s Christmas wish list 🎄`);
+      return share(personLink(sp), `${sp.name}'s Giftable list`, `${sp.name}'s wish list ${theme().emoji}`);
     }
     if (action === "add-item" && p) return itemForm(p, r.token, null, el.dataset.cat);
     if (action === "edit-item" && p && item) return itemForm(p, r.token, item);
@@ -1516,7 +1595,7 @@
         await api.adminAddPerson(token, name, String(fd.get("pw") || ""));
         await load();
         await render();
-        return toast(`${name} has been added 🎄`);
+        return toast(`${name} has been added 🎉`);
       }
       if (kind === "parent-pw") {
         await api.adminChangePassword(token, String(fd.get("pw") || ""));

@@ -155,7 +155,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .fab {
   position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
-  box-shadow: 0 8px 24px rgba(31, 77, 58, .35); padding: 14px 22px; font-size: 16px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--panel-b) 35%, transparent); padding: 14px 22px; font-size: 16px;
 }
 
 /* Dialog & forms ---------------------------------------------------------- */
@@ -210,13 +210,16 @@ dialog::backdrop { background: rgba(20, 20, 20, .45); }
 }
 
 /* ===========================================================================
-   Christmas theme
+   Festive look. Christmas is the default; other themes are at the end.
    =========================================================================== */
 :root {
   --pine-deep: #143528;
   --gold-bright: #f2cf63;
   --cream-on-pine: #fff6e0;
   --wire: #1d3a2d;
+  --panel-a: #2f7052; --panel-b: #1f4d3a; --panel-c: var(--pine-deep); /* banner, top to bottom */
+  --count: var(--gold-bright);                                          /* countdown text */
+  --d1: #e8475c; --d2: #f2cf63; --d3: #4fc08a; --d4: #6aa8ff;           /* decorations */
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0e1714; --surface: #17221e; --surface-2: #1f2c27; --line: #2b3a34; }
@@ -224,7 +227,7 @@ dialog::backdrop { background: rgba(20, 20, 20, .45); }
 
 body {
   background:
-    radial-gradient(1200px 500px at 50% -200px, rgba(179, 38, 62, .08), transparent 70%),
+    radial-gradient(1200px 500px at 50% -200px, color-mix(in srgb, var(--berry) 8%, transparent), transparent 70%),
     var(--bg);
 }
 
@@ -234,9 +237,9 @@ body {
   overflow: hidden;
   color: var(--cream-on-pine);
   background:
-    radial-gradient(130% 90% at 50% 0%, #2f7052 0%, #1f4d3a 48%, var(--pine-deep) 100%);
+    radial-gradient(130% 90% at 50% 0%, var(--panel-a) 0%, var(--panel-b) 48%, var(--panel-c) 100%);
   border-radius: 24px;
-  box-shadow: 0 10px 30px rgba(20, 53, 40, .28), inset 0 0 0 1px rgba(255, 255, 255, .06);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--panel-c) 28%, transparent), inset 0 0 0 1px rgba(255, 255, 255, .06);
   isolation: isolate;
 }
 .festive::after { /* snowy ground */
@@ -253,11 +256,11 @@ body {
   text-shadow: 0 2px 0 rgba(0, 0, 0, .18);
 }
 .hero.festive p { color: rgba(255, 246, 224, .86); }
-.holly { display: flex; justify-content: center; margin-bottom: 2px; }
+.emblem { display: flex; justify-content: center; margin-bottom: 2px; }
 .countdown {
   display: inline-block; margin-top: 16px; padding: 7px 16px; border-radius: 999px;
-  font-weight: 600; font-size: 15px; color: var(--gold-bright);
-  background: rgba(255, 255, 255, .1); border: 1px solid rgba(242, 207, 99, .35);
+  font-weight: 600; font-size: 15px; color: var(--count);
+  background: rgba(255, 255, 255, .1); border: 1px solid color-mix(in srgb, var(--count) 35%, transparent);
 }
 
 .list-head.festive { padding: 40px 18px 20px; margin-bottom: 16px; }
@@ -279,16 +282,16 @@ body {
 .lights i {
   position: relative; display: block; width: 10px; height: 15px; margin-top: 11px;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-  background: #e8475c; box-shadow: 0 2px 12px 2px rgba(232, 71, 92, .7);
+  color: var(--d1); background: currentColor; box-shadow: 0 2px 12px 2px color-mix(in srgb, currentColor 70%, transparent);
   animation: twinkle 2.4s ease-in-out infinite;
 }
 .lights i::before { /* socket */
   content: ""; position: absolute; top: -4px; left: 2px; width: 6px; height: 5px;
   border-radius: 2px; background: #2c3b34;
 }
-.lights i:nth-child(4n+2) { background: var(--gold-bright); box-shadow: 0 2px 12px 2px rgba(242, 207, 99, .7); animation-delay: .6s; }
-.lights i:nth-child(4n+3) { background: #4fc08a; box-shadow: 0 2px 12px 2px rgba(79, 192, 138, .7); animation-delay: 1.2s; }
-.lights i:nth-child(4n+4) { background: #6aa8ff; box-shadow: 0 2px 12px 2px rgba(106, 168, 255, .7); animation-delay: 1.8s; }
+.lights i:nth-child(4n+2) { color: var(--d2); animation-delay: .6s; }
+.lights i:nth-child(4n+3) { color: var(--d3); animation-delay: 1.2s; }
+.lights i:nth-child(4n+4) { color: var(--d4); animation-delay: 1.8s; }
 .lights i:nth-child(odd) { margin-top: 13px; }
 @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 
@@ -345,13 +348,13 @@ body {
 .category h2 { padding-bottom: 6px; border-bottom: 2px dotted var(--line); }
 
 /* Buttons and bits --------------------------------------------------------- */
-.btn.primary { box-shadow: 0 4px 14px rgba(31, 77, 58, .25); }
-.btn.berry { box-shadow: 0 4px 14px rgba(179, 38, 62, .25); }
+.btn.primary { box-shadow: 0 4px 14px color-mix(in srgb, var(--panel-b) 25%, transparent); }
+.btn.berry { box-shadow: 0 4px 14px color-mix(in srgb, var(--berry) 25%, transparent); }
 .fab { border: 2px solid var(--gold-bright); }
 .howto { border-top: 4px solid var(--berry); }
 .howto h3::before { content: "🎁 "; }
 .foot { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
-.private { border: 1px solid rgba(179, 38, 62, .18); }
+.private { border: 1px solid color-mix(in srgb, var(--berry) 18%, transparent); }
 .festive .avatar { box-shadow: inset -6px -8px 14px rgba(0, 0, 0, .22), 0 0 0 3px rgba(255, 246, 224, .22), 0 6px 18px rgba(0, 0, 0, .3); }
 
 /* Price filter --------------------------------------------------------------- */
@@ -463,3 +466,169 @@ body {
 .item-actions .btn { white-space: nowrap; max-width: 100%; }
 .btn .host { font-weight: 400; color: var(--muted); display: inline-block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .has-thumb .btn .host { max-width: 90px; }
+
+/* ===========================================================================
+   Themes. app.js sets <html data-theme="..."> from the next birthday or holiday.
+   Each sets the same tokens for light and dark, then its own shapes.
+   (--pine is the main color and --berry the accent, whatever the hue.)
+   =========================================================================== */
+html[data-theme="birthday"] {
+  --bg: #fbf7f1; --surface-2: #eef1f8; --line: #dfe3ee; --muted: #5f6474;
+  --pine: #234c9c; --pine-soft: #e2eafa; --berry: #ba2f49; --berry-soft: #fbe5e8; --gold: #875b08; --gold-soft: #fdefcf;
+  --panel-a: #2f66b8; --panel-b: #1d3f86; --panel-c: #132a5e; --wire: #0f2350; --count: #ffdf7e;
+  --d1: #ff6f86; --d2: #ffc83d; --d3: #45c9ae; --d4: #8fb8ff;
+}
+html[data-theme="valentines"] {
+  --bg: #fdf5f4; --surface-2: #f9e9ea; --line: #efd9dc; --muted: #745a60;
+  --pine: #7d1d3f; --pine-soft: #f7e1e8; --berry: #c62a56; --berry-soft: #fde4ea; --gold: #9a5a16; --gold-soft: #fbead6;
+  --panel-a: #bb3a5e; --panel-b: #8e1f42; --panel-c: #58112d; --wire: #4a0d25; --count: #ffd9b8;
+  --d1: #ff9db3; --d2: #fff0ea; --d3: #ff6d8d; --d4: #ffc9a8;
+}
+html[data-theme="easter"] {
+  --bg: #fbf9f3; --surface-2: #f0ecf7; --line: #e3dcef; --muted: #655f75;
+  --pine: #5a4596; --pine-soft: #ece6f8; --berry: #b03a70; --berry-soft: #fbe5ef; --gold: #856307; --gold-soft: #fbf0c9;
+  --panel-a: #7d66b8; --panel-b: #5f4798; --panel-c: #3f2d6e; --wire: #35255f; --count: #ffe89a;
+  --d1: #ff9fbb; --d2: #ffd76b; --d3: #8fd8c4; --d4: #a9c8ff;
+}
+html[data-theme="mothers"] {
+  --bg: #fcf6f0; --surface-2: #f6eae1; --line: #ecdccf; --muted: #705d52;
+  --pine: #873d41; --pine-soft: #f7e3e0; --berry: #b03e63; --berry-soft: #fae3ea; --gold: #8d5c10; --gold-soft: #f9ebcd;
+  --panel-a: #b96664; --panel-b: #8c4046; --panel-c: #5a272e; --wire: #a9c497; --count: #fff0c9;
+  --d1: #ffd9c7; --d2: #ffb3c5; --d3: #fff1e6; --d4: #f7c26b;
+}
+html[data-theme="fathers"] {
+  --bg: #f7f6f2; --surface-2: #e9edef; --line: #d9dfe2; --muted: #59656c;
+  --pine: #274656; --pine-soft: #dfe9ee; --berry: #a84f17; --berry-soft: #f9e7d9; --gold: #80600f; --gold-soft: #f5ebcb;
+  --panel-a: #3d596b; --panel-b: #263b49; --panel-c: #16252f; --wire: #0f1b23; --count: #ffcf8f;
+  --d1: #e28b3d; --d2: #7fb0c9; --d3: #f1d9a8; --d4: #c9574a;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="birthday"] {
+    --bg: #0d1320; --surface: #161e30; --surface-2: #1f2940; --line: #2c3853; --muted: #a3acc0;
+    --pine: #93b7f7; --pine-soft: #1c2c4e; --berry: #ff8c9d; --berry-soft: #40202b; --gold: #ffcf5c; --gold-soft: #3b301a;
+  }
+  html[data-theme="valentines"] {
+    --bg: #190d12; --surface: #26151c; --surface-2: #331d26; --line: #472a35; --muted: #bfa3ab;
+    --pine: #f5a3ba; --pine-soft: #45202f; --berry: #ff7f9f; --berry-soft: #4a1c2b; --gold: #f3bd85; --gold-soft: #3f2a1c;
+  }
+  html[data-theme="easter"] {
+    --bg: #13101d; --surface: #1e192c; --surface-2: #29223c; --line: #3a3152; --muted: #aea6c2;
+    --pine: #c0aef2; --pine-soft: #2f2550; --berry: #f593bd; --berry-soft: #43203a; --gold: #f3d36c; --gold-soft: #39301a;
+  }
+  html[data-theme="mothers"] {
+    --bg: #18100c; --surface: #241914; --surface-2: #31231c; --line: #443228; --muted: #bba698;
+    --pine: #efac93; --pine-soft: #45281e; --berry: #f490ae; --berry-soft: #45202d; --gold: #f0c572; --gold-soft: #3c2e18;
+  }
+  html[data-theme="fathers"] {
+    --bg: #0e1418; --surface: #182126; --surface-2: #222d33; --line: #314048; --muted: #a2aeb4;
+    --pine: #9cc6da; --pine-soft: #1f3540; --berry: #f3a066; --berry-soft: #42281a; --gold: #e6c76c; --gold-soft: #38301a;
+  }
+}
+
+/* Falling pieces: each theme recolors and reshapes the snow. */
+html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="easter"], [data-theme="mothers"], [data-theme="fathers"]) .snowfall span {
+  background: var(--d1); box-shadow: none; animation-name: snowfall, flutter;
+}
+html:not([data-theme="christmas"]) .snowfall span:nth-child(4n+2) { background: var(--d2); }
+html:not([data-theme="christmas"]) .snowfall span:nth-child(4n+3) { background: var(--d3); }
+html:not([data-theme="christmas"]) .snowfall span:nth-child(4n+4) { background: var(--d4); }
+@keyframes flutter { from { margin-left: -8px; rotate: -50deg; } to { margin-left: 8px; rotate: 60deg; } }
+html[data-theme="birthday"] .snowfall span { border-radius: 1px; scale: .9 1.7; }
+html[data-theme="valentines"] .snowfall span {
+  border-radius: 0; scale: 2;
+  clip-path: polygon(50% 100%, 8% 56%, 0 30%, 8% 10%, 25% 2%, 41% 8%, 50% 22%, 59% 8%, 75% 2%, 92% 10%, 100% 30%, 92% 56%);
+}
+html[data-theme="easter"] .snowfall span, html[data-theme="mothers"] .snowfall span { border-radius: 90% 10% 90% 10%; scale: 1.7; }
+html[data-theme="fathers"] .snowfall span {
+  border-radius: 0; scale: 1.7;
+  clip-path: polygon(50% 0, 62% 36%, 100% 37%, 69% 60%, 81% 97%, 50% 75%, 19% 97%, 31% 60%, 0 37%, 38% 36%);
+}
+
+/* Hanging decorations: bunting, hearts, eggs, flowers, ties in place of bulbs. */
+html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="easter"], [data-theme="mothers"], [data-theme="fathers"]) .lights i {
+  box-shadow: none; animation-name: swing; animation-duration: 3.6s; transform-origin: 50% 0; border-radius: 0;
+}
+html:is([data-theme="birthday"], [data-theme="valentines"], [data-theme="easter"], [data-theme="mothers"], [data-theme="fathers"]) .lights i::before { content: none; }
+@keyframes swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+html[data-theme="birthday"] .lights i { width: 16px; height: 18px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+html[data-theme="valentines"] .lights i {
+  width: 15px; height: 14px;
+  clip-path: path("M7.5 14C2.300 10.200 .5 7.400 .5 4.600 .5 2 2.400 .6 4.200 .6 5.900 .6 7 1.600 7.500 2.700 8 1.600 9.100 .6 10.800 .6 12.600 .6 14.500 2 14.500 4.600 14.500 7.400 12.700 10.200 7.500 14Z");
+}
+html[data-theme="easter"] .lights i {
+  width: 12px; height: 16px; border-radius: 50% / 60% 60% 40% 40%;
+  background: linear-gradient(transparent 45%, rgba(255, 255, 255, .8) 45% 58%, transparent 58%), currentColor;
+}
+html[data-theme="mothers"] .lights i {
+  width: 6px; height: 6px; margin-top: 16px; border-radius: 50%; background: #e39a2d;
+  box-shadow: 0 -5px 0 1px currentColor, 4.800px -1.500px 0 1px currentColor, 3px 4px 0 1px currentColor, -3px 4px 0 1px currentColor, -4.800px -1.500px 0 1px currentColor;
+}
+html[data-theme="mothers"] .lights i:nth-child(odd) { margin-top: 18px; }
+html[data-theme="fathers"] .lights i {
+  width: 10px; height: 21px; margin-top: 10px;
+  clip-path: polygon(22% 0, 78% 0, 64% 20%, 100% 78%, 50% 100%, 0 78%, 36% 20%);
+}
+
+/* Around each person's initial: balloon, heart, egg, flower, badge. */
+html[data-theme="birthday"] .avatar { border-radius: 50% / 47% 47% 53% 53%; margin: 0 0 20px; }
+html[data-theme="birthday"] .avatar::before {
+  top: auto; bottom: -7px; width: 13px; height: 9px; border-radius: 0; background: var(--c, var(--pine));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+html[data-theme="birthday"] .avatar::after {
+  top: auto; bottom: -23px; width: 7px; height: 16px; border: 0; border-left: 1.500px solid currentColor; border-radius: 50%; opacity: .55;
+  color: var(--muted);
+}
+html[data-theme="birthday"] .festive .avatar { margin-bottom: 14px; }
+html[data-theme="birthday"] .festive .avatar::after { color: var(--cream-on-pine); }
+
+html[data-theme="valentines"] .avatar, html[data-theme="valentines"] .festive .avatar {
+  border-radius: 0; box-shadow: none; margin-top: 0; padding-bottom: 7px;
+  clip-path: path("M32 61C11 46 1 34 1 20.500 1 9.500 9.500 2.500 18.500 2.500 24.800 2.500 29.800 6 32 11.500 34.200 6 39.200 2.500 45.500 2.500 54.500 2.500 63 9.500 63 20.500 63 34 53 46 32 61Z");
+}
+html[data-theme="valentines"] .avatar::before, html[data-theme="valentines"] .avatar::after { content: none; }
+
+html[data-theme="easter"] .avatar { width: 58px; height: 70px; border-radius: 50% / 60% 60% 40% 40%; margin-top: 0; }
+html[data-theme="easter"] .avatar::before, html[data-theme="easter"] .avatar::after {
+  left: 11px; right: 11px; top: 9px; width: auto; height: 6px; transform: none; border: 0; border-radius: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .75) 2px, transparent 2.500px) center / 9px 6px repeat-x;
+}
+html[data-theme="easter"] .avatar::after { top: auto; bottom: 9px; }
+
+html[data-theme="mothers"] .avatar { margin: 12px 8px 14px; }
+html[data-theme="mothers"] .avatar, html[data-theme="mothers"] .festive .avatar {
+  --petal: color-mix(in srgb, var(--c, var(--pine)) 38%, #fff);
+  box-shadow: inset -6px -8px 14px rgba(0, 0, 0, .18),
+    0 -27px 0 -17px var(--petal), 19px -19px 0 -17px var(--petal), 27px 0 0 -17px var(--petal), 19px 19px 0 -17px var(--petal),
+    0 27px 0 -17px var(--petal), -19px 19px 0 -17px var(--petal), -27px 0 0 -17px var(--petal), -19px -19px 0 -17px var(--petal);
+}
+html[data-theme="mothers"] .avatar::before, html[data-theme="mothers"] .avatar::after { content: none; }
+
+html[data-theme="fathers"] .avatar { margin-top: 0; }
+html[data-theme="fathers"] .avatar::before {
+  inset: 5px; left: 5px; width: auto; height: auto; transform: none; border-radius: 50%;
+  background: none; border: 1.500px dashed rgba(255, 255, 255, .6);
+}
+html[data-theme="fathers"] .avatar::after { content: none; }
+
+/* Trim across the top of each person's card. */
+html[data-theme="birthday"] .person::before {
+  background: repeating-linear-gradient(90deg, var(--d1) 0 14px, var(--d2) 14px 28px, var(--d3) 28px 42px, var(--d4) 42px 56px);
+}
+html[data-theme="valentines"] .person::before { height: 9px; background: radial-gradient(circle at 8px 0, var(--berry) 7px, transparent 7.500px) 0 0 / 16px 9px repeat-x; }
+html[data-theme="easter"] .person::before {
+  height: 9px; background:
+    linear-gradient(135deg, var(--d1) 25%, transparent 25%) 0 0 / 18px 18px repeat-x,
+    linear-gradient(225deg, var(--d1) 25%, transparent 25%) 0 0 / 18px 18px repeat-x, var(--d2);
+}
+html[data-theme="mothers"] .person::before {
+  height: 9px; background:
+    radial-gradient(circle at 8px 0, var(--berry) 7px, transparent 7.500px) 0 0 / 32px 9px repeat-x,
+    radial-gradient(circle at 24px 0, var(--d4) 7px, transparent 7.500px) 0 0 / 32px 9px repeat-x;
+}
+html[data-theme="fathers"] .person::before {
+  background: repeating-linear-gradient(90deg, var(--panel-b) 0 12px, var(--d1) 12px 15px, var(--panel-a) 15px 27px, var(--d3) 27px 29px);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .lights i { animation: none; }
+}
