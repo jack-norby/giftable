@@ -88,7 +88,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn:disabled { opacity: .6; cursor: default; }
 
 /* People grid ------------------------------------------------------------- */
-.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 520px) { .people { grid-template-columns: 1fr 1fr; } } /* pairs on phones, so names and counts fit */
 .person {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 20px 16px; text-align: center; text-decoration: none; color: var(--text);

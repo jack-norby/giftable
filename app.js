@@ -39,6 +39,8 @@
     ["hat", "Hats & gloves"],
   ];
   const AVATAR_COLORS = ["#1f4d3a", "#b3263e", "#a8841a", "#3c5a8a", "#6b4c8a", "#2f7a78"];
+  // Everyone keeps their color wherever they are in the order. Anyone new gets one by position.
+  const COLOR_OF = { jack: 0, jillian: 1, lila: 2, etta: 3, andy: 4, shauna: 5 };
   const KNOWN_COLORS = {
     sage: "#9caf88", "sage green": "#9caf88", burgundy: "#800020", mauve: "#b784a7", emerald: "#50c878",
     mustard: "#e1ad01", blush: "#de98ab", "blush pink": "#de98ab", cream: "#fffdd0", rust: "#b7410e",
@@ -459,7 +461,7 @@
     if (Date.parse(item.updated_at) <= Date.parse(info.at)) return false;
     return store.get("giftable.acks", {})[item.id] !== item.updated_at;
   };
-  const avatarColor = (p) => AVATAR_COLORS[(state.people.indexOf(p) + AVATAR_COLORS.length) % AVATAR_COLORS.length];
+  const avatarColor = (p) => AVATAR_COLORS[(COLOR_OF[p.slug] ?? state.people.indexOf(p) + AVATAR_COLORS.length) % AVATAR_COLORS.length];
 
   // ---------------------------------------------------------------------------
   // Routing:  #/            family page
